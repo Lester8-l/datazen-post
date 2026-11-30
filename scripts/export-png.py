@@ -20,6 +20,7 @@ import tempfile
 
 import _serve
 from _cards import read_cards
+from _formats import dimensions
 
 
 CHROME_CANDIDATES = [
@@ -40,7 +41,7 @@ ISOLATE = """
   .toolbar,.controls,.btn-edit,.btn-pdf,.hint,[data-noexport]{display:none!important}
   .deck{display:block!important;gap:0!important;margin:0!important;padding:0!important;max-width:none!important}
   .card-wrap:not(:has(%s)),.card:not(%s){display:none!important}
-  .card-wrap:has(%s){display:block!important;margin:0!important;padding:0!important;gap:0!important}
+  .card-wrap:has(%s){display:block!important;margin:0!important;padding:0!important;gap:0!important;zoom:1!important}
   .card{box-shadow:none!important;margin:0!important;transform:none!important}
 </style>
 </head>"""
@@ -138,20 +139,20 @@ def main():
     ap.add_argument("deck")
     ap.add_argument("--out", default=None, help="輸出目錄（預設 deck 同層 out/）")
     ap.add_argument("--chrome", default=None)
-    ap.add_argument("--width", type=int, default=1080)
-    ap.add_argument("--height", type=int, default=1350)
+    ap.add_argument("--width", type=int, help="覆寫畫布寬度，預設按 HTML 已選版型")
+    ap.add_argument("--height", type=int, help="覆寫畫布高度，預設按 HTML 已選版型")
     ap.add_argument("--scale", type=int, default=1, help="device scale factor，2 = 2160×2700")
     ap.add_argument("--wait", type=int, default=15000)
     args = ap.parse_args()
-    if min(args.width, args.height, args.scale, args.wait) < 1:
-        ap.error("寬、高、倍數同等候時間都要大過 0。")
-
     deck = pathlib.Path(args.deck).resolve()
     root = deck.parent
     out_dir = pathlib.Path(args.out).resolve() if args.out else root / "out"
     browser = find_browser(args.chrome)
     try:
         raw = deck.read_text(encoding="utf-8")
+        width, height = dimensions(raw, args.width, args.height)
+        if min(width, height, args.scale, args.wait) < 1:
+            ap.error("寬、高、倍數同等候時間都要大過 0。")
         names = card_names(raw)
         out_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".dz-export-", dir=out_dir, ignore_cleanup_errors=True) as scratch:
@@ -161,12 +162,12 @@ def main():
                 for name in names:
                     try:
                         files.append(render_card(raw, name, root, base, staging, browser,
-                                                 args.width, args.height, args.scale, args.wait))
+                                                 width, height, args.scale, args.wait))
                     except (ValueError, OSError) as problem:
                         raise ValueError(f"{name}：{problem}") from problem
             for png in files:
                 png.replace(out_dir / png.name)
-        print(f"✓ 已匯出並核對 {len(names)} 張 {args.width * args.scale}×{args.height * args.scale} PNG：{out_dir}")
+        print(f"✓ 已匯出並核對 {len(names)} 張 {width * args.scale}×{height * args.scale} PNG：{out_dir}")
         print("  " + "、".join(name + ".png" for name in names))
     except (OSError, ValueError) as problem:
         raise SystemExit(f"匯出失敗：{problem}") from None

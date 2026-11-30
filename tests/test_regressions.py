@@ -111,6 +111,15 @@ class RegressionTests(unittest.TestCase):
                             export.main()
                         self.assertEqual(prior.read_bytes(), before)
 
+    def test_export_dimensions_follow_saved_format(self):
+        from _formats import dimensions
+
+        self.assertEqual(dimensions("<html>"), (1080, 1350))
+        self.assertEqual(dimensions("<html data-dz-format='story'>"), (1080, 1920))
+        slide = '<!doctype html>\n<html lang="zh-Hant-HK" data-dz-format="slide">'
+        self.assertEqual(dimensions(slide), (1920, 1080))
+        self.assertEqual(dimensions(slide, width=960, height=540), (960, 540))
+
     def test_local_contrast_detects_bright_patch(self):
         out = self.root / "out"
         out.mkdir()

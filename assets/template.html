@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-HK">
+<html lang="zh-Hant-HK" data-dz-format="feed">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -325,8 +325,87 @@ em.hl{font-style:normal;color:var(--accent-soft)}
 .card.overflow .ovf{display:block}
 
 /* ══════════════ 列印／PDF ══════════════ */
+
+/* 三個固定畫布，同一份文字按用途重新排版。 */
+:root{--dz-width:1080px;--dz-height:1350px}
+html[data-dz-format="story"]{--dz-height:1920px}
+html[data-dz-format="slide"]{--dz-width:1920px;--dz-height:1080px}
+.deck{width:100%;max-width:var(--dz-width)}
+.card{width:var(--dz-width);height:var(--dz-height)}
+@media screen{.card-wrap{zoom:var(--dz-preview-zoom,1)}}
+.layout-picker{display:flex;align-items:center;gap:7px;color:#2C3A34;font-size:13px}
+.layout-picker select{font:inherit;color:inherit;background:#fff;border:1px solid #D8D4C9;border-radius:8px;padding:6px 8px}
+#dz-save-status:not(:empty){margin-left:8px;color:#2E5944}
+.cover-body{align-items:flex-start}
+.cover .book,.cover .hand,.cover .title{text-align:left}
+.cover .bracket{align-items:flex-start}
+.brand-signature{font-family:var(--soft);letter-spacing:.02em}
+.brand-slogan{display:block;margin-top:5px;color:var(--accent-soft)}
+.meta{gap:24px}
+.top .brand,.meta .handle,.cover .meta > span:first-child{white-space:nowrap}
+
+/* 限動 · 手機介面上下預留安全區，對照按閱讀次序直排。 */
+html[data-dz-format="story"] .frame{padding:240px 86px 272px}
+html[data-dz-format="story"] .cover-body{justify-content:flex-start;padding-top:105px}
+html[data-dz-format="story"] .cover .hand{font-size:116px}
+html[data-dz-format="story"] .cover .title{font-size:82px}
+html[data-dz-format="story"] .cmp{flex-direction:column;gap:35px}
+html[data-dz-format="story"] .cmp .col{flex:0 0 auto}
+html[data-dz-format="story"] .cmp .vline{width:100%;height:1px}
+html[data-dz-format="story"] .cmp .t{font-size:52px}
+html[data-dz-format="story"] .cmp .d{font-size:36px}
+
+/* PPT · 主標、結論、數字同細節分欄，用橫向空間建立閱讀次序。 */
+html[data-dz-format="slide"] .frame{padding:66px 104px 58px}
+html[data-dz-format="slide"] .cover-body{width:min(100%,890px)}
+html[data-dz-format="slide"] .cover .book{font-size:43px}
+html[data-dz-format="slide"] .cover .hand{font-size:116px;margin-top:28px}
+html[data-dz-format="slide"] .cover .title{font-size:82px;margin-top:24px}
+html[data-dz-format="slide"] .cover .bracket{margin-top:34px}
+html[data-dz-format="slide"] :is(.statement,.num-body,.tbl-body,.rules-body,.end-body,.pack-body){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-content:center;align-items:center;gap:20px 84px;
+}
+html[data-dz-format="slide"] .statement .kicker{grid-column:1/-1}
+html[data-dz-format="slide"] .statement .st{grid-area:2/1/4/2;font-size:77px;margin:0}
+html[data-dz-format="slide"] .statement .sub{grid-area:2/2;margin:0}
+html[data-dz-format="slide"] .statement .hand-note{grid-area:3/2;font-size:47px;margin:0}
+html[data-dz-format="slide"] .num-body .kicker{grid-column:1/-1}
+html[data-dz-format="slide"] .num-body .bignum{grid-area:2/1/4/2;font-size:268px;margin:8px 0 0}
+html[data-dz-format="slide"] .num-body .numcap{grid-area:2/2;margin:0}
+html[data-dz-format="slide"] .num-body .bar{grid-area:3/2;margin:0}
+html[data-dz-format="slide"] .tbl-body .kicker{grid-area:1/1;margin:0;align-self:end}
+html[data-dz-format="slide"] .tbl-body .tbl-lead{grid-area:2/1;margin:0;align-self:start;font-size:60px}
+html[data-dz-format="slide"] .tbl-body .tbl{grid-area:1/2/3/3}
+html[data-dz-format="slide"] .tbl .tr{padding:17px 0}
+html[data-dz-format="slide"] .tbl .tr :is(span,b){font-size:34px}
+html[data-dz-format="slide"] .rules-body .concl{grid-area:1/1;text-align:left;font-size:90px}
+html[data-dz-format="slide"] .rules-body .concl-sub{grid-area:2/1;text-align:left;font-size:38px;margin:0}
+html[data-dz-format="slide"] .rules-body .rules{grid-area:1/2/3/3;margin:0}
+html[data-dz-format="slide"] .cmp{gap:66px;margin-top:30px}
+html[data-dz-format="slide"] .cmp .d{max-width:660px}
+html[data-dz-format="slide"] .cmp-foot{margin-top:32px}
+html[data-dz-format="slide"] .end-body{text-align:left}
+html[data-dz-format="slide"] .end-body .hand{grid-area:1/1/4/2;font-size:92px}
+html[data-dz-format="slide"] .end-body .sub{grid-area:1/2;font-size:43px;margin:0}
+html[data-dz-format="slide"] .end-body .cta{grid-area:2/2;margin:0;justify-self:start}
+html[data-dz-format="slide"] .end-body .slots{grid-area:3/2;margin:0}
+html[data-dz-format="slide"] .pack-body{gap:12px 78px;padding-top:0}
+html[data-dz-format="slide"] .pack-body .pk-kicker{grid-area:1/1}
+html[data-dz-format="slide"] .pack-body .pk-title{grid-area:2/1;font-size:51px;margin:0}
+html[data-dz-format="slide"] .pack-body .pk-sub{grid-area:3/1;margin:0}
+html[data-dz-format="slide"] .pack-body .sowhat{grid-area:4/1;margin:0}
+html[data-dz-format="slide"] .pack-body .take{grid-area:5/1;margin:0}
+html[data-dz-format="slide"] .pack-body .facts{grid-area:1/2/6/3;margin:0}
+html[data-dz-format="slide"] .facts li{margin-left:0;padding:13px 18px}
+html[data-dz-format="slide"] .pack .ruler{margin-top:16px}
+
 @media print{
   @page{size:1080px 1350px;margin:0}
+  @page dz-story{size:1080px 1920px;margin:0}
+  @page dz-slide{size:1920px 1080px;margin:0}
+  html[data-dz-format="story"] .card-wrap{page:dz-story}
+  html[data-dz-format="slide"] .card-wrap{page:dz-slide}
   body{background:#fff;padding:0}
   .toolbar{display:none!important}
   .deck{gap:0}
@@ -351,11 +430,19 @@ em.hl{font-style:normal;color:var(--accent-soft)}
   <div class="controls">
     <input type="text" id="f-handle" placeholder="IG 帳號" data-noexport>
     <input type="text" id="f-kw" placeholder="金色關鍵字，逗號分隔" data-noexport>
+    <label class="layout-picker" data-noexport>版型
+      <select id="dz-format">
+        <option value="feed">IG 貼文 · 4:5</option>
+        <option value="story">IG 限動 · 9:16</option>
+        <option value="slide">PPT · 16:9</option>
+      </select>
+    </label>
     <button class="btn" id="btn-edit" data-noexport>✎ 編輯文字</button>
+    <button class="btn" id="btn-html" data-noexport>下載修改版 HTML</button>
     <button class="btn" id="btn-png" data-noexport>⤓ 匯出 PNG</button>
     <button class="btn" id="btn-pdf" data-noexport>⎙ 匯出 PDF</button>
   </div>
-  <div class="hint">按「編輯文字」後點選卡片內嘅字句。字型同版面會沿用同一套設定。</div>
+  <div class="hint">改完字可下載修改版 HTML，重開就可以繼續改。<span id="dz-save-status" role="status"></span></div>
 </div>
 
 <div class="deck">
@@ -520,7 +607,13 @@ em.hl{font-style:normal;color:var(--accent-soft)}
     </div>
     <div class="ruler"><div class="ticks"></div>
       <div class="nums"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>
-    <div class="meta"><span>DATA ZEN · 理智規劃 · 安心生活</span><span class="handle">@lesterleung_07</span></div>
+    <div class="meta">
+      <div class="brand-signature">
+        <span>數據理財 · 自在人生</span>
+        <span class="brand-slogan">接納自己，勇敢體驗人生。</span>
+      </div>
+      <span class="handle">@lesterleung_07</span>
+    </div>
   </div>
 </div>
 </div>
@@ -555,7 +648,7 @@ em.hl{font-style:normal;color:var(--accent-soft)}
     <div class="src">
       <div class="src-row">
         <span class="src-t">資料來源：<b>【出圖前替換為真實機構】</b>｜2026.10</span>
-        <span class="src-h">@lesterleung_07</span>
+        <span class="src-h handle">@lesterleung_07</span>
       </div>
       <div class="disc">資料僅供參考，不構成任何醫療或投資建議。</div>
     </div>
@@ -581,6 +674,12 @@ window.DZ_CONFIG = {
 
 (function () {
   const CFG = window.DZ_CONFIG;
+  const saved = document.getElementById("dz-saved-settings");
+  if (saved) {
+    const settings = JSON.parse(saved.textContent);
+    if (typeof settings.handle === "string") CFG.handle = settings.handle;
+    if (Array.isArray(settings.keywords)) CFG.keywords = settings.keywords;
+  }
 
   /* ── 關鍵字上色：長詞優先，還原後重套 ───────────────────── */
   function applyKeywords() {
@@ -625,11 +724,13 @@ window.DZ_CONFIG = {
 
   /* ── 設定套用 ────────────────────────────────────────────── */
   function applyConfig() {
-    document.querySelectorAll('.brand').forEach(el => el.textContent = CFG.brand);
-    document.querySelectorAll('.handle').forEach(el => el.textContent = '@' + CFG.handle);
     document.getElementById('f-handle').value = CFG.handle;
     document.getElementById('f-kw').value = (CFG.keywords || []).join(', ');
-    applyKeywords();
+    if (!saved) {
+      document.querySelectorAll('.brand').forEach(el => el.textContent = CFG.brand);
+      document.querySelectorAll('.handle').forEach(el => el.textContent = '@' + CFG.handle);
+      applyKeywords();
+    }
   }
 
   document.getElementById('f-handle').addEventListener('input', e => {
