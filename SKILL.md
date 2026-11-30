@@ -18,7 +18,9 @@ agent_created: true
 
 ---
 
-## 第 0 步：先確認模式（不可跳過）
+## 第 0 步：確認版本同模式
+
+GitHub `Lester8-l/datazen-post` 的 `master` 係主版本。用 Windows 專案副本時，先核對 `SKILL.md`、模板、編輯器同檢查腳本屬於同一次更新。偵測到本機有單獨修改，就先比較差異再同步。
 
 「出一張圖」不是足夠清楚的指令。IG 與懶人包的**內容規則、合規強度、版型、
 配文寫法全部不同**，寫錯就整份重做。
@@ -70,10 +72,12 @@ agent_created: true
    python scripts/check-fit.py      <deck.html>              # 溢出裁切（模式 B 加 --require-src）
    python scripts/check-orphans.py  <deck.html>              # 孤字 + 結構破損
    python scripts/check-compliance.py <deck.html>            # 禁詞、警示、免責
-   python scripts/check-source.py   <deck.html>              # 只看模式 B：來源與日期
-   python scripts/export-png.py     <deck.html> --out out/   # 出圖
-   python scripts/check-contrast.py out/                     # 白字對比度（出圖後才量）
+   python scripts/check-source.py   <deck.html>              # 只看模式 B：逐張核對來源欄
+   python scripts/export-png.py     <deck.html> --out out/   # 每版使用獨立輸出目錄
+   python scripts/check-contrast.py out/                     # 標準深霧底
+   python scripts/check-contrast.py out/ --regions contrast.json  # 照片／淺底用字框量
    ```
+   按成品逐張核對來源同風險提示。來源腳本檢查欄位格式，機構、原文同日期要對返資料。照片或有亮位嘅卡按 [playbook](references/playbook.md) 建立字框清單，優先核對細字、頁腳同 CTA。
    修正所有檢查發現嘅問題。瀏覽器匯出受環境限制時，可用同一份資料和字型重現版面，核對成品嘅字框、對比、尺寸及內容，並如實交代驗證結果。
 10. **檢視原尺寸同手機縮圖**。逐張核對斷行、裁切、角色比例同局部對比。數字同單位要對齊，圖表嘅長度、零點及刻度要同試算一致。
 11. **交付可開啟嘅 HTML 同 PNG，俾用戶最後定稿**。HTML 用於預覽同改字，模式 B 另出 4:5 存檔版同 A4 打印版 PDF。
@@ -135,8 +139,7 @@ agent_created: true
 - 不得改寫數字。
 
 ### 用字（兩個模式都適用，`check-compliance.py` exit 1）
-- **禁止詞**：保證、穩賺、零風險、必賺、一定賺、像定存、等同儲蓄、包賠、全賠、
-  100% 賠、保本、最好、第一、全港最、市場上唯一。
+- **按語境檢查**：攔截收益或理賠承諾、絕對化比較同誤導用語，例如穩賺、一定賺、包賠、全港第一。序數、本身帶「非保證」嘅表述同有來源支持嘅條款名稱按實際意思審閱。
 - **非保證利益**：出現「預期／潛在」收益 → 同卡須有「非保證」。
 - **過往績效**：出現回報率／年化 → 同句須標「過往表現不代表將來」。
 - **投資題材**：同卡須有「投資涉及風險」。
@@ -233,7 +236,7 @@ agent_created: true
 - `scripts/_serve.py` — 臨時 http server ＋ `/fonts/` alias。**所有要開瀏覽器的腳本都經它。**
 - `scripts/check-fit.py` — 溢出與留白（`--require-src` 給模式 B）。
 - `scripts/check-orphans.py` — 孤字與結構破損。
-- `scripts/check-contrast.py` — 白字對比度（出圖後量 PNG）。
+- `scripts/check-contrast.py` — 整卡霧底掃描或按實際字框檢查（`--regions`，見 playbook）。
 - `scripts/build-embed-fonts.py` — 把完整字型、原稿嘅精簡字型同編輯器內嵌入 HTML。要加入其他完整字型用 `--face FAMILY WEIGHT FONT_FILE FACE_INDEX`。
 - `assets/text-editor.js` — 純文字改字、版面檢查同 PNG 匯出。
 - `scripts/check-compliance.py` — 禁詞、非保證標示、投資／醫療警示、免責。
