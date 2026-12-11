@@ -1,36 +1,32 @@
 #!/usr/bin/env python3
-"""
-把 deck HTML 逐張卡輸出成 1080×1350 PNG。
+"""Export deck cards to fresh, validated PNGs via headless Chrome.
 
-用法:
-    python export-png.py deck.html                    # -> deck 同層 out/
-    python export-png.py deck.html --out out/ --scale 2
+Usage:
+    python export-png.py deck.html
+    python export-png.py deck.html --out release/ --scale 2
 
-做法:
-    起臨時 http server（見 _serve.py），逐張卡寫一個臨時頁，只顯示第 N 張，
-    再用 headless Chrome 截圖。
-
-    ⚠ 為什麼唔用 file:// ？
-    file:// 下 @font-face 是 CORS 受限資源，Chrome 會靜默拒絕載入，
-    字型退回系統字——手寫體會整批消失，而畫面「睇落正常」。
-    走 http://127.0.0.1 就冇這個問題，字型由 skill 內附的 TTF 直出。
+Serve the deck locally so its assets and fonts use the same URLs as the preview.
+Render into a temporary directory and publish only after every card is verified.
 """
 import argparse
+import json
+import os
 import pathlib
 import re
 import shutil
+import struct
 import subprocess
-import sys
+import tempfile
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import _serve  # noqa: E402
+import _serve
+from _cards import read_cards
+from _formats import dimensions
 
-CARD_RE = re.compile(r'data-filename="([^"]+)"')
 
 CHROME_CANDIDATES = [
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/usr/bin/google-chrome",
@@ -38,16 +34,20 @@ CHROME_CANDIDATES = [
     "/usr/bin/chromium-browser",
 ]
 
+
 ISOLATE = """
 <style>
   html,body{margin:0!important;padding:0!important;background:#fff!important;overflow:hidden!important}
   .toolbar,.controls,.btn-edit,.btn-pdf,.hint,[data-noexport]{display:none!important}
   .deck{display:block!important;gap:0!important;margin:0!important;padding:0!important;max-width:none!important}
-  .card-wrap{display:none!important}
-  .card-wrap:nth-of-type(%d){display:block!important;margin:0!important;padding:0!important;gap:0!important}
-  .card{box-shadow:none!important;margin:0!important}
+  .card-wrap:not(:has(%s)),.card:not(%s){display:none!important}
+  .card-wrap:has(%s){display:block!important;margin:0!important;padding:0!important;gap:0!important;zoom:1!important}
+  .card{box-shadow:none!important;margin:0!important;transform:none!important}
 </style>
 </head>"""
+INVALID_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+PNG_HEADER = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+PNG_END = b"\x00\x00\x00\x00IEND\xaeB\x60\x82"
 
 
 def find_browser(explicit=None):
@@ -67,66 +67,110 @@ def find_browser(explicit=None):
     raise SystemExit("找不到 Chrome / Edge，請用 --chrome <path> 指定。")
 
 
+
+def card_names(raw):
+    names = [card.filename for card in read_cards(raw)]
+    for name in names:
+        if not name or name[-1] in ". " or INVALID_NAME.search(name) or pathlib.PureWindowsPath(name).is_reserved():
+            raise ValueError(f"卡片 data-filename 缺失或包含無效檔名：{name!r}。")
+    if len({name.casefold() for name in names}) != len(names):
+        raise ValueError("卡片 data-filename 重複，請逐張設定唯一檔名。")
+    return names
+
+
+def isolate(raw, name):
+    selector = ".card[data-filename=" + json.dumps(name, ensure_ascii=False) + "]"
+    if "</head>" not in raw:
+        raise ValueError("deck HTML 需要有 </head>。")
+    return raw.replace("</head>", ISOLATE % (selector, selector, selector), 1)
+
+
+def validate_png(path, expected):
+    try:
+        with path.open("rb") as png:
+            header = png.read(24)
+            if len(header) != 24 or not header.startswith(PNG_HEADER):
+                raise ValueError("瀏覽器冇產生有效 PNG。")
+            size = struct.unpack(">II", header[16:24])
+            if size != expected:
+                raise ValueError(f"尺寸 {size[0]}×{size[1]}，預期 {expected[0]}×{expected[1]}。")
+            png.seek(-len(PNG_END), os.SEEK_END)
+            if png.read() != PNG_END:
+                raise ValueError("PNG 寫入未完成。")
+    except OSError as problem:
+        raise ValueError("搵唔到今次產生嘅 PNG，或者檔案無法讀取。") from problem
+
+
+def render_card(raw, name, root, base, staging, browser, width, height, scale, wait):
+    page = None
+    png = staging / (name + ".png")
+    try:
+        # Keep this page beside the deck so relative image and font URLs still resolve.
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=root,
+                                         prefix=".dz-render-", suffix=".html", delete=False) as file:
+            page = pathlib.Path(file.name)
+            file.write(isolate(raw, name))
+        command = [
+            browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+            f"--user-data-dir={staging / 'browser-profile'}",
+            "--run-all-compositor-stages-before-draw",
+            f"--force-device-scale-factor={scale}",
+            f"--window-size={width},{height}",
+            f"--virtual-time-budget={wait}",
+            f"--screenshot={png}",
+            _serve.url(base, page, root),
+        ]
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
+                                errors="replace", timeout=max(45, wait / 1000 + 30))
+        if result.returncode:
+            details = result.stderr.strip()[-240:]
+            raise ValueError(f"瀏覽器匯出失敗（exit {result.returncode}）。{details}")
+        validate_png(png, (width * scale, height * scale))
+    except subprocess.TimeoutExpired as problem:
+        raise ValueError("瀏覽器匯出逾時。") from problem
+    finally:
+        if page is not None:
+            page.unlink(missing_ok=True)
+    return png
+
+
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("deck")
     ap.add_argument("--out", default=None, help="輸出目錄（預設 deck 同層 out/）")
     ap.add_argument("--chrome", default=None)
-    ap.add_argument("--width", type=int, default=1080)
-    ap.add_argument("--height", type=int, default=1350)
-    ap.add_argument("--scale", type=int, default=1, help="device scale factor，2 = 2160×2700 高清")
+    ap.add_argument("--width", type=int, help="覆寫畫布寬度，預設按 HTML 已選版型")
+    ap.add_argument("--height", type=int, help="覆寫畫布高度，預設按 HTML 已選版型")
+    ap.add_argument("--scale", type=int, default=1, help="device scale factor，2 = 2160×2700")
     ap.add_argument("--wait", type=int, default=15000)
     args = ap.parse_args()
-
-    deck_path = pathlib.Path(args.deck).resolve()
-    if not deck_path.exists():
-        raise SystemExit(f"檔案不存在：{deck_path}")
-    root = deck_path.parent
+    deck = pathlib.Path(args.deck).resolve()
+    root = deck.parent
     out_dir = pathlib.Path(args.out).resolve() if args.out else root / "out"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    # 臨時頁必須在 server root（deck 同層）之下，否則 http 取不到
-    tmp_dir = root / ".dz_tmp"
-    tmp_dir.mkdir(exist_ok=True)
-
     browser = find_browser(args.chrome)
-    html = deck_path.read_text(encoding="utf-8")
-    names = CARD_RE.findall(html)
-    if not names:
-        raise SystemExit("找不到任何 data-filename 卡片，請確認 deck HTML 結構。")
-
-    print(f"browser : {browser}")
-    print(f"cards   : {len(names)} -> {names}")
-
-    failures = []
-    with _serve.serve(root) as base:
-        for i, name in enumerate(names, start=1):
-            page = tmp_dir / f"{i:02d}.html"
-            page.write_text(html.replace("</head>", ISOLATE % i, 1), encoding="utf-8")
-            png = out_dir / f"{name}.png"
-            cmd = [
-                browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-                "--run-all-compositor-stages-before-draw",
-                f"--force-device-scale-factor={args.scale}",
-                f"--window-size={args.width},{args.height}",
-                f"--virtual-time-budget={args.wait}",
-                f"--screenshot={png}",
-                _serve.url(base, page, root),
-            ]
-            r = subprocess.run(cmd, capture_output=True, text=True)
-            ok = png.exists() and png.stat().st_size > 2000
-            kb = png.stat().st_size // 1024 if png.exists() else 0
-            print(f"  {'OK  ' if ok else 'FAIL'} {name}.png  {kb}KB")
-            if not ok:
-                failures.append(name)
-                if r.stderr:
-                    print("       ", r.stderr.strip()[-200:])
-
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-
-    print(f"\n完成：{len(names) - len(failures)}/{len(names)} 張 -> {out_dir}")
-    if failures:
-        print("失敗：", failures)
-        sys.exit(1)
+    try:
+        raw = deck.read_text(encoding="utf-8")
+        width, height = dimensions(raw, args.width, args.height)
+        if min(width, height, args.scale, args.wait) < 1:
+            ap.error("寬、高、倍數同等候時間都要大過 0。")
+        names = card_names(raw)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".dz-export-", dir=out_dir, ignore_cleanup_errors=True) as scratch:
+            staging = pathlib.Path(scratch)
+            with _serve.serve(root) as base:
+                files = []
+                for name in names:
+                    try:
+                        files.append(render_card(raw, name, root, base, staging, browser,
+                                                 width, height, args.scale, args.wait))
+                    except (ValueError, OSError) as problem:
+                        raise ValueError(f"{name}：{problem}") from problem
+            for png in files:
+                png.replace(out_dir / png.name)
+        print(f"✓ 已匯出並核對 {len(names)} 張 {width * args.scale}×{height * args.scale} PNG：{out_dir}")
+        print("  " + "、".join(name + ".png" for name in names))
+    except (OSError, ValueError) as problem:
+        raise SystemExit(f"匯出失敗：{problem}") from None
 
 
 if __name__ == "__main__":

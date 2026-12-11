@@ -17,29 +17,25 @@ Usage:
 
 檢查項目（每張卡都要有）：
     1. 存在 .src 來源區塊（不是隨便在正文寫「來源」兩個字就算）
-    2. 來源區塊寫明機構／媒體名稱（≥4 字）
+    2. 來源區塊寫明機構／媒體名稱
     3. 來源區塊標明日期（年 + 月，或完整年月日）
     4. 沒有「據悉／消息指／網上流傳」等不可核實字樣
 
 退出碼：有 ERROR → 1；只有 WARN → 0（除非 --strict）；乾淨 → 0。
 """
 import argparse
-import html as html_mod
 import pathlib
 import re
 import sys
 
-# 卡片切分：抓 <div class="card ..." data-filename="...">
-CARD_SPLIT = re.compile(r'<div[^>]*class="card[^"]*"[^>]*data-filename="([^"]+)"')
-
-# 來源區塊（視覺元素）——容忍附加 class，如 class="src src-sm"
-SRC_BLOCK = re.compile(r'class="[^"]*\bsrc\b[^"]*"', re.I)
+from _cards import read_cards
 
 # 來源關鍵字
 SRC_KEY = re.compile(r'(資料來源|數據來源|來源|出處|Source|资料来源|数据来源|来源|出处)', re.I)
 
 # 日期：2026.10.08 / 2026-10-08 / 2026年10月8日 / 2026年10月
-DATE = re.compile(r'20\d{2}\s*[年.\-/]\s*\d{1,2}(?:\s*[月.\-/]\s*\d{1,2}\s*日?)?')
+DATE = re.compile(r'20\d{2}\s*[年.\-/]\s*(?:0?[1-9]|1[0-2])(?!\d)(?:\s*[月.\-/]\s*(?:0?[1-9]|[12]\d|3[01])(?!\d)\s*日?)?')
+PLACEHOLDER = re.compile(r"出圖前|待補|待填|未填|TBD|TODO", re.I)
 
 # 不可核實的來源字樣（一律擋）
 UNVERIFIABLE = [
@@ -57,26 +53,6 @@ WARNINGS = [
     (r'研究(顯示|指出|發現)|調查(顯示|發現)|數據(顯示|指出)|研究(显示|指出|发现)|调查(显示|发现)|数据(显示|指出)',
      '出現「研究／調查／數據顯示」，請確認同一張卡有寫明來源機構與年份。'),
 ]
-
-
-def strip_html(s: str) -> str:
-    s = re.sub(r"<script.*?</script>", " ", s, flags=re.S | re.I)
-    s = re.sub(r"<style.*?</style>", " ", s, flags=re.S | re.I)
-    s = re.sub(r"<!--.*?-->", " ", s, flags=re.S)
-    s = re.sub(r"<[^>]+>", " ", s)
-    s = html_mod.unescape(s)
-    return re.sub(r"\s+", " ", s).strip()
-
-
-def cards_of(raw: str):
-    """回傳 [(卡片名, HTML, 可見文字)]；找不到卡片結構時整份當一張。"""
-    parts = CARD_SPLIT.split(raw)
-    if len(parts) < 3:
-        return [("（整份文件）", raw, strip_html(raw))]
-    out = []
-    for i in range(1, len(parts), 2):
-        out.append((parts[i], parts[i + 1], strip_html(parts[i + 1])))
-    return out
 
 
 def context(text: str, m: re.Match, span: int = 16) -> str:
@@ -102,22 +78,33 @@ def main():
     if m_mode and m_mode.group(1) == "ig":
         print(f"{path.name}：IG 模式，不需要 .src 來源區塊，跳過。")
         return
-    cards = cards_of(raw)
+    try:
+        cards = read_cards(raw)
+    except ValueError as problem:
+        raise SystemExit(str(problem)) from None
 
     print(f"掃描 {path.name}　共 {len(cards)} 張卡\n")
     errors, warns = [], []
 
-    for name, body, text in cards:
-        # 1) 要有 .src 視覺區塊
-        if not SRC_BLOCK.search(body):
+    for index, card in enumerate(cards, 1):
+        name = card.filename or f"第 {index} 張"
+        text = card.visible_text()
+        sources = card.source_texts()
+        if not sources:
             errors.append((name, "缺少來源區塊（.src）。每張卡都要有，包括輪播的封面頁。", "（整張卡）"))
-            continue
-        # 2) 要有來源關鍵字
-        if not SRC_KEY.search(text):
-            errors.append((name, "來源區塊沒有寫「來源」字樣。", "（整張卡）"))
-        # 3) 要有日期
-        if not DATE.search(text):
-            errors.append((name, "來源沒有標明日期（建議格式 2026.10；完整則 2026.10.08）。", "（整張卡）"))
+        else:
+            labelled = [(source, key) for source in sources if (key := SRC_KEY.search(source))]
+            if not labelled:
+                errors.append((name, "來源區塊沒有寫「來源」字樣。", "（來源區塊）"))
+            else:
+                dated = [(source, key, date) for source, key in labelled
+                         if (date := DATE.search(source, key.end()))]
+                if not dated:
+                    errors.append((name, "請喺來源區塊標明日期（例如 2026.10）。", "（來源區塊）"))
+                elif not any((institution := source[key.end():date.start()].strip(" ：:〈〉｜|"))
+                             and not PLACEHOLDER.search(institution)
+                             for source, key, date in dated):
+                    errors.append((name, "來源區塊未填機構名稱。", "（來源區塊）"))
         # 4) 不可核實來源
         for pat, msg in UNVERIFIABLE:
             if msg is None:
@@ -148,7 +135,7 @@ def main():
     if warns and args.strict:
         print(f"✗ --strict 模式下 {len(warns)} 項提醒視為失敗。")
         sys.exit(1)
-    print("✓ 來源檢查通過：每張卡都有可核實的來源與日期。")
+    print("✓ 每張卡嘅來源區塊都有機構名稱同日期。")
     if warns:
         print("  提醒：上面 △ 項目仍值得人工確認一次。")
 

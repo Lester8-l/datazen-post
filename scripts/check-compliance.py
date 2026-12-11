@@ -15,10 +15,11 @@ Usage:
 退出碼：有 ERROR → 1；只有 WARN → 0（除非 --strict）；乾淨 → 0。
 """
 import argparse
-import html as html_mod
 import pathlib
 import re
 import sys
+
+from _cards import read_cards
 
 # ── 一律禁止的詞（無條件）──
 BANNED = [
@@ -30,7 +31,7 @@ BANNED = [
     (r"包賠|包赔|全賠|全赔|100%\s*[賠赔]|必定[賠赔]|一定[賠赔]|必[賠赔]", "理賠不得寫成必然結果"),
     (r"保本保息|保證保本|保证保本|保本增值",          "不得承諾保本"),
     (r"唔會蝕|不會虧損|不会亏损|穩陣必勝|稳阵必胜|包賺唔蝕|包赚唔蚀",     "不得承諾不虧損"),
-    (r"最好|第一|全港最|市場上唯一|市场上唯一|世界上最好", "不得作絕對化或唯一性宣稱"),
+    (r"最好|(?:全港|全行|全球|市場|市场|業界|业界|行業|行业)(?:排名?)?第一|第一(?![年月日季週周期個个次步份張张頁页件點点條条層层輪轮款批階阶級级手身段筆笔])|全港最|市場上唯一|市场上唯一", "不得作絕對化或唯一性宣稱"),
     (r"保證(治好|醫好|痊癒|根治|斷尾)|保证(治好|医好|痊愈|根治|断尾)",       "不得宣稱療效或康復保證"),
     (r"食(咗|左)?(呢|這|这)(個|隻|个|只)就(好|冇事)",   "不得寫成療效承諾"),
     (r"政府(保證|保证|包底|一定|必定)",            "不得作政策保證式表述"),
@@ -49,7 +50,7 @@ CONDITIONAL = [
         "出現回報率／過往數據，但沒有標註「過往表現不代表將來」",
     ),
     (
-        r"保證(回報|收益|利潤|增長|升值|賺)|保證.*回報|保证(回报|收益|利润|增长|升值|赚)|保证.*回报",
+        r"(?<!非)(?<!不)(?<!無)(?<!无)(?<!沒有)(?<!没有)保[證证]\s*(?:(?:每[年月]|最低|一定|必定|可獲得|可获得|有)\s*)*(?:回[報报]|收益|利[潤润]|增[長长]|升值|[賺赚])",
         None,   # 直接違規
         "「保證」與收益詞連用，構成保證回報表述",
     ),
@@ -82,33 +83,11 @@ SENSITIVE = [
 WARNINGS = [
     (r"確診即賠", "「確診即賠」易被理解為任何確診均賠，建議改為「符合保單定義下可獲賠償」"),
     (r"實報實銷(?!.*合理)", "「實報實銷」宜補上「合理及慣常費用」的界定"),
-    (r"[^\d]保證[^\d]", "出現「保證」二字，請確認僅用於既有條款術語（如「保證現金價值」）"),
+    (r"(?<!非)(?<!不)(?<!無)(?<!无)(?<!沒有)(?<!没有)保[證证](?![現现]金[價价]值)", "出現「保證」二字，請確認僅用於既有條款術語（如「保證現金價值」）"),
     (r"100\s*%", "出現 100%，請確認不是對理賠或回報的絕對化描述"),
     (r"專家(指出|表示|建議)|有醫生(指出|表示)", "「專家／醫生」宜寫明身份與來源，否則屬匿名權威"),
     (r"最快|最平|最抵|最筍", "絕對化比較用語，建議改為較溫和的描述"),
 ]
-
-CARD_SPLIT = re.compile(r'<div[^>]*class="card[^"]*"[^>]*data-filename="([^"]+)"')
-
-
-def strip_html(s: str) -> str:
-    s = re.sub(r"<script.*?</script>", " ", s, flags=re.S | re.I)
-    s = re.sub(r"<style.*?</style>", " ", s, flags=re.S | re.I)
-    s = re.sub(r"<!--.*?-->", " ", s, flags=re.S)
-    s = re.sub(r"<[^>]+>", " ", s)
-    s = html_mod.unescape(s)
-    return re.sub(r"\s+", " ", s).strip()
-
-
-def cards_of(raw: str):
-    parts = CARD_SPLIT.split(raw)
-    if len(parts) < 3:
-        return [("（整份文件）", strip_html(raw))]
-    out = []
-    for i in range(1, len(parts), 2):
-        out.append((parts[i], strip_html(parts[i + 1])))
-    return out
-
 
 def context(text: str, m: re.Match, span: int = 14) -> str:
     a = max(0, m.start() - span)
@@ -128,7 +107,10 @@ def main():
     if not path.exists():
         raise SystemExit(f"檔案不存在：{path}")
     raw = path.read_text(encoding="utf-8")
-    cards = cards_of(raw)
+    try:
+        cards = read_cards(raw)
+    except ValueError as problem:
+        raise SystemExit(str(problem)) from None
 
     mode = args.mode
     if mode == "auto":
@@ -140,7 +122,9 @@ def main():
         print("  （IG 模式：不要求每張卡都有免責句；禁詞與風險警示照驗）\n")
     errors, warns = [], []
 
-    for name, text in cards:
+    for index, card in enumerate(cards, 1):
+        name = card.filename or f"第 {index} 張"
+        text = card.visible_text()
         for pat, msg in BANNED:
             for m in re.finditer(pat, text):
                 errors.append((name, msg, context(text, m)))

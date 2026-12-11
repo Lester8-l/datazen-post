@@ -1,6 +1,6 @@
 ---
 name: datazen-post
-description: 把一篇文章、新聞、報告、政策、MPF 制度或一個念頭，做成 Data Zen 品牌的 1080×1350 圖卡（IG 輪播 或 客戶懶人包），一套視覺語言兩個出口。內建 8 款版型（封面／宣言／數字／明細／清單／對照／收尾／懶人包）、三層翻譯法、流量層（8 式 Hook、13 個爆款元素、IG 七段完播結構、留言關鍵字 CTA）、8 類懶人包題材、圖片生成與角色場景指引、六支檢查（版面溢出、孤字、對比度、來源、合規、流量）同出 PNG／PDF。當用戶說「出 IG 貼文」「做個 carousel」「變成 IG 圖」「做插畫輪播」「出懶人包」「發俾客人」「講下 MPF」「把呢篇文章變成圖」時使用。**流程第一步一律先確認模式（IG／懶人包）。**
+description: 把一篇文章、新聞、報告、政策、MPF 制度或一個念頭，做成 Data Zen 品牌圖卡（IG 輪播或客戶懶人包，支援 4:5 貼文、9:16 限動及 16:9 PPT 版面），一套視覺語言兩個出口。內建 8 款版型（封面／宣言／數字／明細／清單／對照／收尾／懶人包）、三層翻譯法、流量層（8 式 Hook、13 個爆款元素、IG 七段完播結構、留言關鍵字 CTA）、8 類懶人包題材、圖片生成與角色場景指引、六支檢查（版面溢出、孤字、對比度、來源、合規、流量）同出 PNG／PDF。當用戶說「出 IG 貼文」「做個 carousel」「變成 IG 圖」「做插畫輪播」「出懶人包」「發俾客人」「講下 MPF」「把呢篇文章變成圖」時使用。**流程第一步一律先確認模式（IG／懶人包）。**
 agent_created: true
 ---
 
@@ -18,7 +18,9 @@ agent_created: true
 
 ---
 
-## 第 0 步：先確認模式（不可跳過）
+## 第 0 步：確認版本同模式
+
+GitHub `Lester8-l/datazen-post` 的 `master` 係主版本。用 Windows 專案副本時，先核對 `SKILL.md`、模板、編輯器同檢查腳本屬於同一次更新。偵測到本機有單獨修改，就先比較差異再同步。
 
 「出一張圖」不是足夠清楚的指令。IG 與懶人包的**內容規則、合規強度、版型、
 配文寫法全部不同**，寫錯就整份重做。
@@ -56,6 +58,10 @@ agent_created: true
 
 ---
 
+## 先定畫布
+
+「版型」同內容模式分開揀。IG 貼文用 4:5（1080×1350），限動用 9:16（1080×1920），PPT 用 16:9（1920×1080）。按 [版型指引](references/layouts.md) 調整閱讀順序、文字同角色位置。模板頂部可以切換，下載修改版會保留所選比例。
+
 ## 工作流程（兩段式）
 
 > **預設先交文字稿同 A／B／C 三個畫面方案，由用戶揀、混搭同拍板。**
@@ -81,6 +87,7 @@ agent_created: true
 7. **以模板生成 HTML**。複製 `assets/template.html` 的完整結構與 `<style>`，
    按選中的卡**逐塊保留**（沒選中的整塊刪掉，連 `.card-wrap` 一起）。
    轉換規則：
+   - 交付比例設喺 `<html data-dz-format="feed">`（`feed`／`story`／`slide`）。多比例交付時逐版核對斷行、配圖裁切同安全區。
    - 文字稿的 `｜` → `<br>`
    - 每卡第一行的「版型：cover」→ 對應 `data-type="cover"`
    - 設定區的帳號 → `DZ_CONFIG.handle`、關鍵字 → `keywords`
@@ -89,7 +96,7 @@ agent_created: true
    - 底圖放喺 `.scene`（`<div>` 背景），用 `background-size:cover` ＋ `background-position`，路徑用 server root 絕對路徑（`/green-cover.png`）。
    - 將核對過嘅底圖嵌入 HTML，確保預覽及匯出可載入。標題、數字、圖表、來源及免責用排版層製作，保留精確文字同刻度。
    - `.stepscale` 嘅 `<i>` 數量要等於總卡數，`.on` 標示目前頁。
-8. **打包可改字 HTML**。執行字型打包腳本，讓預覽同匯出共用完整字型。保留模板嘅 `dz-editor-runtime`，交付前試改一個原稿未出現嘅字、貼上帶格式文字、同匯出修改後嘅卡片。
+8. **打包可改字 HTML**。執行字型打包腳本，讓預覽同匯出共用完整字型。保留模板嘅 `dz-editor-runtime`，交付前試改一個原稿未出現嘅字、貼上帶格式文字，下載修改版 HTML 後重新開啟並匯出修改後嘅卡片。
    ```bash
    python scripts/build-embed-fonts.py <deck.html>
    ```
@@ -98,11 +105,13 @@ agent_created: true
    python scripts/check-fit.py      <deck.html>              # 溢出裁切（模式 B 加 --require-src）
    python scripts/check-orphans.py  <deck.html>              # 孤字 + 結構破損
    python scripts/check-compliance.py <deck.html>            # 禁詞、警示、免責
-   python scripts/check-source.py   <deck.html>              # 只看模式 B：來源與日期
+   python scripts/check-source.py   <deck.html>              # 只看模式 B：逐張核對來源欄
    python scripts/check-hook.py     <deck.html>              # Hook 強度、爆款元素、CTA、封面字級
-   python scripts/export-png.py     <deck.html> --out out/   # 出圖
-   python scripts/check-contrast.py out/                     # 白字對比度（出圖後才量）
+   python scripts/export-png.py     <deck.html> --out out/   # 每版使用獨立輸出目錄
+   python scripts/check-contrast.py out/                     # 標準深霧底
+   python scripts/check-contrast.py out/ --regions contrast.json  # 照片／淺底用字框量
    ```
+   按成品逐張核對來源同風險提示。來源腳本檢查欄位格式，機構、原文同日期要對返資料。照片或有亮位嘅卡按 [playbook](references/playbook.md) 建立字框清單，優先核對細字、頁腳同 CTA。
    修正所有檢查發現嘅問題。瀏覽器匯出受環境限制時，可用同一份資料和字型重現版面，核對成品嘅字框、對比、尺寸及內容，並如實交代驗證結果。
 10. **檢視原尺寸同手機縮圖**。逐張核對斷行、裁切、角色比例同局部對比。數字同單位要對齊，圖表嘅長度、零點及刻度要同試算一致。
     **做縮圖測試**：縮到約 335px 闊，主標第一眼要讀到，封面只有一個視覺焦點（見 [`references/traffic.md`](references/traffic.md) 第七節）。
@@ -178,8 +187,7 @@ agent_created: true
 - 不得改寫數字。
 
 ### 用字（兩個模式都適用，`check-compliance.py` exit 1）
-- **禁止詞**：保證、穩賺、零風險、必賺、一定賺、像定存、等同儲蓄、包賠、全賠、
-  100% 賠、保本、最好、第一、全港最、市場上唯一。
+- **按語境檢查**：攔截收益或理賠承諾、絕對化比較同誤導用語，例如穩賺、一定賺、包賠、全港第一。序數、本身帶「非保證」嘅表述同有來源支持嘅條款名稱按實際意思審閱。
 - **非保證利益**：出現「預期／潛在」收益 → 同卡須有「非保證」。
 - **過往績效**：出現回報率／年化 → 同句須標「過往表現不代表將來」。
 - **投資題材**：同卡須有「投資涉及風險」。
@@ -202,9 +210,11 @@ agent_created: true
 |---|---|
 | **編輯文字** | 按掣後點選卡片上要改嘅字句。輸入欄用純文字，套用時沿用原有字型、大小、顏色同強調樣式。 |
 | **帳號／關鍵字欄位** | 改帳號或主動更新關鍵字顏色。 |
+| **版型** | 切換 4:5 IG、9:16 限動或 16:9 PPT，畫面按用途重排。 |
+| **下載修改版 HTML** | 下載可重開嘅副本，保留字句、版型、帳號、關鍵字同已內嵌嘅素材。 |
 | **匯出 PNG** | 將改好嘅卡片一次匯出。原稿用過嘅字走精簡字型，新增有收錄嘅字自動用完整字型。 |
 
-保留卡片嘅固定排版結構。逐句改文字節點，貼上內容一律用純文字。字句會擠出版面或字型欠字時，提示用戶喺輸入欄調整。交付一份內嵌完整字型同編輯器嘅 HTML，讓瀏覽器開啟後可直接改字。換字型或改模板後再打包。
+保留卡片嘅固定排版結構。逐句改文字節點，貼上內容一律用純文字。字句會擠出版面或字型欠字時，提示用戶喺輸入欄調整。交付一份內嵌完整字型同編輯器嘅 HTML，讓瀏覽器開啟後可直接改字。換字型或改模板後再打包。PNG 同 PDF 腳本會讀 HTML 嘅已選比例，舊稿未設定時沿用 1080×1350。
 
 ---
 
@@ -306,7 +316,7 @@ IG 收尾冇留言關鍵字，睇完就滑走。送嘅必須係公開資料或�
 - `scripts/_serve.py` — 臨時 http server ＋ `/fonts/` alias。**所有要開瀏覽器的腳本都經它。**
 - `scripts/check-fit.py` — 溢出與留白（`--require-src` 給模式 B）。
 - `scripts/check-orphans.py` — 孤字與結構破損。
-- `scripts/check-contrast.py` — 白字對比度（出圖後量 PNG）。
+- `scripts/check-contrast.py` — 整卡霧底掃描或按實際字框檢查（`--regions`，見 playbook）。
 - `scripts/build-embed-fonts.py` — 把完整字型、原稿嘅精簡字型同編輯器內嵌入 HTML。要加入其他完整字型用 `--face FAMILY WEIGHT FONT_FILE FACE_INDEX`。
 - `assets/text-editor.js` — 純文字改字、版面檢查同 PNG 匯出。
 - `scripts/check-compliance.py` — 禁詞、非保證標示、投資／醫療警示、免責。

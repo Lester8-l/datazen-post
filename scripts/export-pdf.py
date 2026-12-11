@@ -29,14 +29,15 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import _serve  # noqa: E402
+from _formats import dimensions  # noqa: E402
 
 CARD_RE = re.compile(r'data-filename="([^"]+)"')
 
 CHROME_CANDIDATES = [
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/usr/bin/google-chrome",
     "/usr/bin/chromium",
@@ -67,7 +68,7 @@ PRINT_CSS = """
 html,body{{margin:0 !important;padding:0 !important;background:#fff !important;}}
 .toolbar,.controls,.card-label,.ovf,.btn{{display:none !important;}}
 .deck{{display:block !important;max-width:none !important;margin:0 !important;gap:0 !important;}}
-.card-wrap{{display:block !important;margin:0 !important;padding:0 !important;}}
+.card-wrap{{display:block !important;margin:0 !important;padding:0 !important;page:auto !important;}}
 .card-wrap.overflow .card{{outline:4px solid #B23A2F;}}  /* 溢出可見，避免靜默印出斷版 */
 /* 每張卡一頁。最後一張唔加 break-after，否則會多出一頁空白。 */
 .card{{
@@ -80,6 +81,7 @@ html,body{{margin:0 !important;padding:0 !important;background:#fff !important;}
 
 # A4 210×297mm；@page 留 10mm 邊距 → 內容區 190×277mm = 718×1047px @96dpi
 A4_CONTENT_PX = 718
+A4_HEIGHT_PX = 1047
 
 # A4 打印樣式：**等比縮放整張卡**，不是改卡片尺寸。
 #
@@ -123,7 +125,7 @@ html,body{{margin:0 !important;padding:0 !important;background:#fff !important;
        margin:0 !important;gap:0 !important;}}
 /* 外層容器 = 縮放後的實際尺寸，一頁一張卡 */
 .card-wrap{{
-  display:block !important;
+  display:block !important;page:auto !important;
   width:{w}px !important;height:{h}px !important;
   margin:0 auto !important;padding:0 !important;
   overflow:hidden;
@@ -147,8 +149,8 @@ def main():
     ap.add_argument("deck")
     ap.add_argument("--out", default=None, help="輸出 PDF 路徑（預設與 HTML 同層同名）")
     ap.add_argument("--chrome", default=None)
-    ap.add_argument("--width", type=int, default=1080)
-    ap.add_argument("--height", type=int, default=1350)
+    ap.add_argument("--width", type=int, help="覆寫畫布寬度，預設按 HTML 已選版型")
+    ap.add_argument("--height", type=int, help="覆寫畫布高度，預設按 HTML 已選版型")
     ap.add_argument("--a4", action="store_true",
                     help="輸出 A4 直向（210×297mm）——打印用，卡片會置中留白邊")
     args = ap.parse_args()
@@ -157,7 +159,11 @@ def main():
     if not deck_path.exists():
         raise SystemExit(f"檔案不存在：{deck_path}")
 
-    names = CARD_RE.findall(deck_path.read_text(encoding="utf-8"))
+    html = deck_path.read_text(encoding="utf-8")
+    width, height = dimensions(html, args.width, args.height)
+    if min(width, height) < 1:
+        ap.error("寬同高都要大過 0。")
+    names = CARD_RE.findall(html)
     if not names:
         raise SystemExit("找不到任何 data-filename 卡片，請確認 HTML 結構。")
 
@@ -169,22 +175,21 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
 
     browser = find_browser(args.chrome)
-    html = deck_path.read_text(encoding="utf-8")
 
     if args.a4:
         # A4 打印：等比縮放整張卡塞進 A4 內容區（不要改 .card 尺寸，原因見 A4_CSS 註解）
-        scale = A4_CONTENT_PX / args.width
+        scale = min(A4_CONTENT_PX / width, A4_HEIGHT_PX / height)
         css = A4_CSS.format(
             scale=f"{scale:.5f}",
-            w=round(args.width * scale),
-            h=round(args.height * scale),
-            cw=args.width,
-            ch=args.height,
+            w=round(width * scale),
+            h=round(height * scale),
+            cw=width,
+            ch=height,
         )
-        print(f"縮放    : {scale:.3f}（{args.width}×{args.height} → "
-              f"{round(args.width * scale)}×{round(args.height * scale)}px）")
+        print(f"縮放    : {scale:.3f}（{width}×{height} → "
+              f"{round(width * scale)}×{round(height * scale)}px）")
     else:
-        css = PRINT_CSS.format(w=args.width, h=args.height)
+        css = PRINT_CSS.format(w=width, h=height)
 
     # A4 專用：移除 viewport meta。
     # <meta name="viewport" content="width=device-width"> 是手機版排版用的，
@@ -226,7 +231,7 @@ def main():
     except Exception:
         pass
 
-    mode = "A4 直向（打印用）" if args.a4 else f"{args.width}×{args.height}（4:5，螢幕用）"
+    mode = "A4 直向（打印用）" if args.a4 else f"{width}×{height}（螢幕用）"
     print(f"browser : {browser}")
     print(f"紙張    : {mode}")
     print(f"卡片    : {len(names)} -> {names}")

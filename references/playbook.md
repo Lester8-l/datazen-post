@@ -15,14 +15,36 @@
 → check-source（模式 B）＋ check-compliance
 → check-hook（Hook 強度、元素、CTA、封面字級）
 → build-embed-fonts.py → 試改原稿冇用過嘅字同匯出
-→ export-png.py → export-pdf.py（4:5 ＋ --a4）
-→ check-contrast.py out/
+→ export-png.py（每版獨立輸出目錄）→ 客戶懶人包另出 4:5 同 A4 PDF
+→ check-contrast.py out/（照片同淺底加 --regions contrast.json）
 → 目視：縮圖總覽 ＋ 放大最密嗰張 ＋ 封面 335px 縮圖測試
 ```
 
 **最後嘅目視唔可以慳。** 工具捉到溢出、孤字、違規、低對比，捉唔到「某個 class 漏咗令大字縮細」呢類事（見第三節案例）。
 
 ---
+
+### 照片版按字框驗收
+
+用同一裁切、色調、漸層同其他圖層另外輸出一張無字底圖，尺寸同成品一致。從實際排版取得字框嘅左上同寬高，記錄文字實色。每張有照片、淺底或局部亮位嘅卡，核對標題、正文、頁腳、來源同 CTA。
+
+```json
+{
+  "01-cover.png": {
+    "background": "backgrounds/01-cover.png",
+    "regions": [
+      {"label": "主標", "box": [74, 176, 760, 220], "color": "#fffdf8", "min": 3},
+      {"label": "頁腳提示", "box": [74, 1261, 280, 30], "color": "#f2c4a6", "min": 4.5}
+    ]
+  }
+}
+```
+
+座標同門檻以成品為準。路徑相對 `contrast.json`。將需要精查嘅 PNG 同清單交畀 `check-contrast.py --regions contrast.json`。每個字框以對比度第 5 百分位標示較低對比位置。放大睇埋細字、有反光嘅一角同文字附近嘅漸層。
+
+### 核對匯出結果
+
+`export-png.py` 會先逐張核對瀏覽器結果、PNG 格式同像素尺寸，再放入輸出目錄。每次交付用一個新目錄，按成功報告列出嘅檔名打包，確認張數同文字稿一致。`check-contrast.py` 需要 Pillow，字型打包需要 fontTools。瀏覽器無法啟動時，記錄實機驗收狀態同使用過嘅出圖方式。
 
 ## 二、單張懶人包（實戰：平安三寶）
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-HK">
+<html lang="zh-Hant-HK" data-dz-format="feed">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -248,9 +248,55 @@ mark.em{color:var(--accent-soft);padding:0 .03em;box-shadow:inset 0 -.36em rgba(
 .card.overflow .ovf{display:block}
 
 /* ══════════════ 列印／PDF ══════════════ */
+
+/* 三個固定畫布，同一份文字按用途重新排版。 */
+:root{--dz-width:1080px;--dz-height:1350px}
+html[data-dz-format="story"]{--dz-height:1920px}
+html[data-dz-format="slide"]{--dz-width:1920px;--dz-height:1080px}
+.deck{width:100%;max-width:var(--dz-width)}
+.card{width:var(--dz-width);height:var(--dz-height)}
+@media screen{.card-wrap{zoom:var(--dz-preview-zoom,1)}}
+.layout-picker{display:flex;align-items:center;gap:7px;color:#F1EAD9;font-size:13px}
+.layout-picker select{font:inherit;color:#F1EAD9;background:rgba(0,0,0,.22);
+  border:1px solid rgba(244,232,205,.26);border-radius:8px;padding:6px 8px}
+.layout-picker select option{color:#1B2A1D;background:#FFFDF8}
+#dz-save-status:not(:empty){margin-left:8px;color:var(--accent-soft)}
+.brand-signature{font-family:var(--soft);letter-spacing:.02em}
+.brand-slogan{display:block;margin-top:5px;color:var(--accent-soft)}
+.meta{gap:24px}
+.top .brand,.meta .handle{white-space:nowrap}
+
+/* 限動 · 上 240px、下 272px 係手機介面安全區；對照由左右兩欄改為上下兩組。 */
+html[data-dz-format="story"] .frame{padding:240px 86px 272px}
+html[data-dz-format="story"] .branches{grid-template-columns:1fr;gap:30px}
+html[data-dz-format="story"] .branch+.branch{
+  border-left:0;padding-left:0;padding-top:28px;border-top:1px solid var(--hair)}
+
+/* PPT · 主標同細節分欄：眉題、大標、表格、清單、對照橫跨兩欄，
+   其餘細節（承諾句、導言、結論、CTA）左右配對，用足橫向空間。 */
+html[data-dz-format="slide"] .frame{padding:66px 104px 58px}
+html[data-dz-format="slide"] .main{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:start;gap:14px 84px;margin-top:26px}
+html[data-dz-format="slide"] .main > :is(.kick,.headline,.right-table,.editorial-list,.branches){
+  grid-column:1/-1}
+html[data-dz-format="slide"] .main > :is(.kick,.headline,.lead,.cover-promise,.hero-sub,
+  .hand-note,.limit-note,.invite,.dm,.privacy,.sowhat,.take,
+  .right-table,.editorial-list,.branches,.date-threshold){margin-top:0}
+
+/* 兩個闊畫布都會多出大量垂直空間：內容置中，頁尾貼底。 */
+html[data-dz-format="story"] .main,
+html[data-dz-format="slide"] .main{margin-top:auto;margin-bottom:auto}
+html[data-dz-format="story"] .final-foot,
+html[data-dz-format="slide"] .final-foot{margin-top:0}
+
 @media print{
   @page{size:1080px 1350px;margin:0}
-  html,body{width:1080px;background:#fff;padding:0}
+  @page dz-story{size:1080px 1920px;margin:0}
+  @page dz-slide{size:1920px 1080px;margin:0}
+  html[data-dz-format="story"] .card-wrap{page:dz-story}
+  html[data-dz-format="slide"] .card-wrap{page:dz-slide}
+  html,body{width:var(--dz-width);background:#fff;padding:0}
   .toolbar{display:none!important}
   .deck{display:block;max-width:none;gap:0}
   .card-wrap{zoom:1}
@@ -272,11 +318,19 @@ mark.em{color:var(--accent-soft);padding:0 .03em;box-shadow:inset 0 -.36em rgba(
   <div class="controls">
     <input type="text" id="f-handle" placeholder="IG 帳號" data-noexport>
     <input type="text" id="f-kw" placeholder="淺赭關鍵字，逗號分隔" data-noexport>
+    <label class="layout-picker" data-noexport>版型
+      <select id="dz-format">
+        <option value="feed">IG 貼文 · 4:5</option>
+        <option value="story">IG 限動 · 9:16</option>
+        <option value="slide">PPT · 16:9</option>
+      </select>
+    </label>
     <button class="btn" id="btn-edit" data-noexport>✎ 編輯文字</button>
+    <button class="btn" id="btn-html" data-noexport>下載修改版 HTML</button>
     <button class="btn" id="btn-png" data-noexport>⤓ 匯出 PNG</button>
     <button class="btn" id="btn-pdf" data-noexport>⎙ 匯出 PDF</button>
   </div>
-  <div class="hint">按「編輯文字」後點選卡片內嘅字句。字型同版面會沿用同一套設定。</div>
+  <div class="hint">改完字可下載修改版 HTML，重開就可以繼續改。<span id="dz-save-status" role="status"></span></div>
 </div>
 
 <div class="deck">
@@ -445,7 +499,7 @@ mark.em{color:var(--accent-soft);padding:0 .03em;box-shadow:inset 0 -.36em rgba(
     </div>
     <div class="final-foot">
       <div class="ruler"><div class="stepscale"><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i></div></div>
-      <div class="meta"><span class="origin">DATA ZEN · 理智規劃 · 安心生活</span><span class="handle">@lesterleung_07</span></div>
+      <div class="meta"><span class="origin brand-signature">數據理財 · 自在人生<span class="brand-slogan">接納自己，勇敢體驗人生。</span></span><span class="handle">@lesterleung_07</span></div>
     </div>
   </div>
 </div>
@@ -521,6 +575,12 @@ window.DZ_TRAFFIC = {
 
 (function () {
   const CFG = window.DZ_CONFIG;
+  const saved = document.getElementById("dz-saved-settings");
+  if (saved) {
+    const settings = JSON.parse(saved.textContent);
+    if (typeof settings.handle === "string") CFG.handle = settings.handle;
+    if (Array.isArray(settings.keywords)) CFG.keywords = settings.keywords;
+  }
 
   /* ── 關鍵字上色：長詞優先，還原後重套 ───────────────────── */
   function applyKeywords() {
@@ -569,11 +629,13 @@ window.DZ_TRAFFIC = {
 
   /* ── 設定套用 ────────────────────────────────────────────── */
   function applyConfig() {
-    document.querySelectorAll('.brand').forEach(el => el.textContent = CFG.brand);
-    document.querySelectorAll('.handle').forEach(el => el.textContent = '@' + CFG.handle);
     document.getElementById('f-handle').value = CFG.handle;
     document.getElementById('f-kw').value = (CFG.keywords || []).join(', ');
-    applyKeywords();
+    if (!saved) {
+      document.querySelectorAll('.brand').forEach(el => el.textContent = CFG.brand);
+      document.querySelectorAll('.handle').forEach(el => el.textContent = '@' + CFG.handle);
+      applyKeywords();
+    }
   }
 
   document.getElementById('f-handle').addEventListener('input', e => {

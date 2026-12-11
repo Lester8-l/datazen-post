@@ -1,8 +1,10 @@
-(() => {
+(function textEditor() {
   "use strict";
   const deck = document.querySelector(".deck");
   const editButton = document.getElementById("btn-edit");
   const exportButton = document.getElementById("btn-png");
+  const htmlButton = document.getElementById("btn-html");
+  const formatPicker = document.getElementById("dz-format");
   if (!deck) return;
 
   const planElement = document.getElementById("dz-font-plan");
@@ -14,6 +16,91 @@
   const frames = [...deck.querySelectorAll(".card .frame")];
   let editing = false;
   let active = null;
+
+  function fitPreview() {
+    const card = frames[0]?.closest(".card");
+    if (!card?.offsetWidth) return;
+    const zoom = Math.min(1, deck.clientWidth / card.offsetWidth);
+    if (zoom > 0) deck.style.setProperty("--dz-preview-zoom", String(zoom));
+  }
+
+  if (formatPicker) {
+    const root = document.documentElement;
+    formatPicker.value = root.dataset.dzFormat || "feed";
+    formatPicker.addEventListener("change", () => {
+      root.dataset.dzFormat = formatPicker.value;
+      fitPreview();
+    });
+    new ResizeObserver(fitPreview).observe(deck);
+    fitPreview();
+  }
+
+  function download(href, filename) {
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+
+  function savedHtml() {
+    const page = document.documentElement.cloneNode(true);
+    page.querySelectorAll("[data-dz-runtime-only]").forEach(node => node.remove());
+    const savedDeck = page.querySelector(".deck");
+    savedDeck.classList.remove("dz-editing");
+    savedDeck.style.removeProperty("--dz-preview-zoom");
+
+    const savedEdit = page.querySelector("#btn-edit");
+    if (savedEdit) {
+      savedEdit.classList.remove("on");
+      savedEdit.removeAttribute("aria-pressed");
+      savedEdit.removeAttribute("title");
+      savedEdit.textContent = "編輯文字";
+    }
+    const savedPng = page.querySelector("#btn-png");
+    if (savedPng) {
+      savedPng.disabled = false;
+      savedPng.removeAttribute("title");
+      savedPng.textContent = "匯出 PNG";
+    }
+    const runtime = page.querySelector("#dz-editor-runtime");
+    if (runtime?.hasAttribute("src")) {
+      runtime.removeAttribute("src");
+      runtime.textContent = "(" + textEditor.toString() + ")();";
+    }
+
+    if (window.DZ_CONFIG) {
+      page.querySelector("#dz-saved-settings")?.remove();
+      const settings = document.createElement("script");
+      settings.id = "dz-saved-settings";
+      settings.type = "application/json";
+      const { handle, keywords } = window.DZ_CONFIG;
+      settings.textContent = JSON.stringify({ handle, keywords }).replace(/</g, "\\u003c");
+      page.querySelector("head").append(settings);
+    }
+    page.querySelector("#dz-save-status")?.replaceChildren();
+    return "<!doctype html>\n" + page.outerHTML;
+  }
+
+  if (htmlButton) htmlButton.addEventListener("click", () => {
+    const status = document.getElementById("dz-save-status");
+    let url;
+    try {
+      const file = new Blob([savedHtml()], { type: "text/html;charset=utf-8" });
+      url = URL.createObjectURL(file);
+      const lastSegment = location.pathname.split("/").pop();
+      const stem = decodeURIComponent(lastSegment || "data-zen")
+        .replace(/\.html?$/i, "").replace(/-edited$/i, "");
+      download(url, (stem || "data-zen") + "-edited.html");
+      if (status) status.textContent = "已下載修改版 HTML";
+    } catch (error) {
+      if (status) status.textContent = "無法下載修改版 HTML";
+      console.error(error);
+    } finally {
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  });
 
   function families(element) {
     return getComputedStyle(element).fontFamily.split(",").map(font =>
@@ -117,6 +204,7 @@
 
   if (editButton) {
     const style = document.createElement("style");
+    style.dataset.dzRuntimeOnly = "";
     style.textContent = "" +
       ".dz-editing .card .frame{cursor:text;outline:1px dashed #e5bb99;outline-offset:-5px}" +
       ".dz-edit-dialog{background:#fffdf8;color:#25382e;border:1px solid #c3c9bd;border-radius:12px;" +
@@ -135,6 +223,7 @@
     const dialog = document.createElement("dialog");
     dialog.className = "dz-edit-dialog";
     dialog.dataset.noexport = "";
+    dialog.dataset.dzRuntimeOnly = "";
     dialog.setAttribute("aria-labelledby", "dz-edit-title");
     dialog.innerHTML =
       '<form><h2 id="dz-edit-title">編輯字句</h2>' +
@@ -232,12 +321,7 @@
           pixelRatio: 1, fontEmbedCSS: css,
           filter: node => !(node.dataset?.noexport !== undefined || node.classList?.contains("ovf")),
         });
-        const link = document.createElement("a");
-        link.href = png;
-        link.download = (card.dataset.filename || "card-" + (index + 1)) + ".png";
-        document.body.append(link);
-        link.click();
-        link.remove();
+        download(png, (card.dataset.filename || "card-" + (index + 1)) + ".png");
         await new Promise(resolve => setTimeout(resolve, 250));
       }
       exportButton.textContent = "已匯出 " + frames.length + " 張";
