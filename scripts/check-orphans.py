@@ -135,9 +135,9 @@ PROBE_TEMPLATE = r"""
       if (bad) struct.badWrap.push((bad.className || bad.tagName) + ' ← ' + em.textContent.slice(0, 12));
     });
     // 只檢查「本來就該有文字」的類別，避免裝飾元素（.divider 等）誤判
-    var NEEDS_TEXT = '.cov-title,.cov-sub,.cov-foot,.cov-toc .ti span,.headline,.subhead,'
-                   + '.facts .t,.sowhat .lbl,.sowhat .body,.takeaway .lead,.takeaway .txt,'
-                   + '.cta-txt,.cta-hand,.cta-who,.src,.disc,.topic-kicker';
+    var NEEDS_TEXT = '.headline,.cover-promise,.hero-sub,.lead,.limit-note,.hand-note,'
+                   + '.branch-text,.verdict,.row-copy h3,.row-copy p,.rowname,.state,.what,'
+                   + '.invite,.dm,.privacy,.sowhat .body,.take .txt,.src-t,.disc,.bottom-note';
     document.querySelectorAll('.card ' + NEEDS_TEXT).forEach(function(el){
       if (el.querySelector('img, svg')) return;
       if (!el.textContent.trim()) struct.empty.push(el.className || el.tagName);

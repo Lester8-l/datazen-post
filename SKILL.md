@@ -1,15 +1,15 @@
 ---
 name: datazen-post
-description: 把一篇文章、新聞、報告、政策、MPF 制度或一個念頭，做成 Data Zen 品牌的 1080×1350 圖卡（IG 輪播 或 客戶懶人包），一套視覺語言兩個出口。內建 8 款版型（封面／宣言／數字／明細／清單／對照／收尾／懶人包）、三層翻譯法、8 類懶人包題材、圖片生成與角色場景指引、五支檢查（版面溢出、孤字、對比度、來源、合規）同出 PNG／PDF。當用戶說「出 IG 貼文」「做個 carousel」「變成 IG 圖」「做插畫輪播」「出懶人包」「發俾客人」「講下 MPF」「把呢篇文章變成圖」時使用。**流程第一步一律先確認模式（IG／懶人包）。**
+description: 把一篇文章、新聞、報告、政策、MPF 制度或一個念頭，做成 Data Zen 品牌的 1080×1350 圖卡（IG 輪播 或 客戶懶人包），一套視覺語言兩個出口。內建 8 款版型（封面／宣言／數字／明細／清單／對照／收尾／懶人包）、三層翻譯法、流量層（8 式 Hook、13 個爆款元素、IG 七段完播結構、留言關鍵字 CTA）、8 類懶人包題材、圖片生成與角色場景指引、六支檢查（版面溢出、孤字、對比度、來源、合規、流量）同出 PNG／PDF。當用戶說「出 IG 貼文」「做個 carousel」「變成 IG 圖」「做插畫輪播」「出懶人包」「發俾客人」「講下 MPF」「把呢篇文章變成圖」時使用。**流程第一步一律先確認模式（IG／懶人包）。**
 agent_created: true
 ---
 
 # Data Zen 圖卡 · 一套視覺，兩個出口
 
 > 北極星：**以極客邏輯抽乾水份，以沉靜內在安頓人心。**
-> 視覺定位：**數據霧**——霧是氣氛，刻度是態度。遠看安靜，近看一直被量度。
+> 視覺定位：**綠底禪意**——底色是深林綠 `#1B2A1D`，相片做底紋，film 壓成品牌色，刻度與細線做量度。
 
-兩個模式共用同一套 tokens、霧層、字體、檢查腳本，只差內容規則與是否需要來源：
+兩個模式共用同一套 tokens、film 層、字體、檢查腳本，只差內容規則與是否需要來源：
 
 | 模式 | 張數 | 受眾 | 目的 | 額外要求 |
 |---|---|---|---|---|
@@ -32,6 +32,28 @@ agent_created: true
 
 其餘分叉（結尾軟性／引導、素材來源）一次問完，不要逐個問。
 
+**人群唔使問**：用戶冇講就按題材庫嘅目標客戶揀一個，寫喺文字稿「流量設定」嗰行等佢確認。
+對所有人講＝冇人覺得關自己事（`references/traffic.md` 元素 2）。
+
+---
+
+## 流量層（兩個模式都要跑）
+
+排版只決定「睇唔睇得清」，流量由**封面停手力 → 中段完播 → 收尾動作**決定。
+每篇出圖前都要定三樣，寫喺文字稿「流量設定」，並填入 HTML 嘅 `DZ_TRAFFIC`：
+
+| 項目 | 揀法 | 細則 |
+|---|---|---|
+| **Hook** | 八式揀一 | 見 [`references/traffic.md`](references/traffic.md) 第三節。模式 B 只用提問／數字／如果那麼／事前檢查／快速價值五式 |
+| **爆款元素** | 2–3 個 | 見第四節。模式 B 唔用爭議、情緒、揭秘類 |
+| **CTA** | IG：留言關鍵字；B：生活場景問題 | 送嘅必須係公開資料或自查表，唔可以承諾個人建議 |
+
+**Hook 必備三選一**（`check-hook.py` 會量）：封面 `.first`＋`.second`＋`.cover-promise` 要有**數字**、**人群或「你」**、**問號或反轉詞**其中至少一樣。
+三樣都冇＝陳述句，讀者唔會停手。
+
+**流量心法有四招唔用得**（已改寫成合規版）：揭秘→機制拆解、千萬不要→事前檢查、極限詞頭牌→有名有姓背書、貶低同業→只吐槽機制同自己嘅組合。
+禁詞表、來源、免責**唔會因為流量而放寬**。
+
 ---
 
 ## 工作流程（兩段式）
@@ -46,7 +68,10 @@ agent_created: true
    只給題目 → 先查（WebSearch／WebFetch），把來源列出來讓他確認。
 2. **跑框架**：模式 B 用三層翻譯（發生咩事 → 點解關你事 → 你可以點做），
    見 `references/content-framework.md`；模式 A 用「一句立場 + 一個數字 + 一個動作」。
+   **再跑流量層**：按 [`references/traffic.md`](references/traffic.md) 揀 Hook 八式其一、2–3 個爆款元素、人群同 CTA。
+   模式 A 跟七段完播結構（封面停手 → 認同 → 反轉 → 證據 → 拆解 → 行動 → 收尾）。
 3. **提 A／B／C 畫面方案**。按 [圖片指引](references/images.md) 提出三個切合題材嘅方向，每個交代封面重點、圖片形式、背景同資訊頁點排。Data Zen IG 優先安排 Lester 同銀灰貓喺封面自然同框，尾頁可用另一個動作呼應。講明每個方向兩個角色喺邊頁出場、做緊咩。定角色特徵先讀 [品牌第六節](references/brand.md)。選版型見 `references/layouts.md`。
+   **三個方向要用唔同 Hook**（例如 A 提問式、B 數字量化、C 反轉式），先至有得比較停手力。封面動作要有情緒：皺眉、指住文件、貓望住鏡頭——內頁先回復從容。
 4. **交文字稿同方案俾用戶定稿**。文字稿按下節格式，配一份易比較嘅 A／B／C 概念。等用戶敲定邊個方向或點混合，再做正式圖同 HTML。有圖嘅卡喺分鏡上寫低 `[畫面]`、圖片嘅作用同文字留白。
 5. **順手自檢**：對照「合規與來源」掃一次，有禁詞或來源不全就當場改。
 
@@ -59,8 +84,11 @@ agent_created: true
    - 文字稿的 `｜` → `<br>`
    - 每卡第一行的「版型：cover」→ 對應 `data-type="cover"`
    - 設定區的帳號 → `DZ_CONFIG.handle`、關鍵字 → `keywords`
-   - 按已確認方案變化圖片、背景同配圖。用色、字體、資訊層級延續品牌。採用霧底時可用 `v2` / `v3` 漸層，採用場景時以相容嘅光線同質感串連分鏡。
+   - 流量設定 → `DZ_TRAFFIC`（`hook`／`elements`／`cta`），`check-hook.py` 靠佢檢查
+   - 按已確認方案變化圖片、背景同配圖。用色、字體、資訊層級延續品牌。卡片 class 決定 film 配方：`card photo cover`（封面）／`card photo end-shot`（收尾）／`card info`（資訊卡）／`card info pack`（懶人包）。冇相片就留空 `.scene`，乾淨綠底已經夠。
+   - 底圖放喺 `.scene`（`<div>` 背景），用 `background-size:cover` ＋ `background-position`，路徑用 server root 絕對路徑（`/green-cover.png`）。
    - 將核對過嘅底圖嵌入 HTML，確保預覽及匯出可載入。標題、數字、圖表、來源及免責用排版層製作，保留精確文字同刻度。
+   - `.stepscale` 嘅 `<i>` 數量要等於總卡數，`.on` 標示目前頁。
 8. **打包可改字 HTML**。執行字型打包腳本，讓預覽同匯出共用完整字型。保留模板嘅 `dz-editor-runtime`，交付前試改一個原稿未出現嘅字、貼上帶格式文字、同匯出修改後嘅卡片。
    ```bash
    python scripts/build-embed-fonts.py <deck.html>
@@ -71,11 +99,13 @@ agent_created: true
    python scripts/check-orphans.py  <deck.html>              # 孤字 + 結構破損
    python scripts/check-compliance.py <deck.html>            # 禁詞、警示、免責
    python scripts/check-source.py   <deck.html>              # 只看模式 B：來源與日期
+   python scripts/check-hook.py     <deck.html>              # Hook 強度、爆款元素、CTA、封面字級
    python scripts/export-png.py     <deck.html> --out out/   # 出圖
    python scripts/check-contrast.py out/                     # 白字對比度（出圖後才量）
    ```
    修正所有檢查發現嘅問題。瀏覽器匯出受環境限制時，可用同一份資料和字型重現版面，核對成品嘅字框、對比、尺寸及內容，並如實交代驗證結果。
 10. **檢視原尺寸同手機縮圖**。逐張核對斷行、裁切、角色比例同局部對比。數字同單位要對齊，圖表嘅長度、零點及刻度要同試算一致。
+    **做縮圖測試**：縮到約 335px 闊，主標第一眼要讀到，封面只有一個視覺焦點（見 [`references/traffic.md`](references/traffic.md) 第七節）。
 11. **交付可開啟嘅 HTML 同 PNG，俾用戶最後定稿**。HTML 用於預覽同改字，模式 B 另出 4:5 存檔版同 A4 打印版 PDF。
     ```bash
     python scripts/export-pdf.py <deck.html> --out out/pack.pdf           # 4:5 存檔
@@ -101,20 +131,31 @@ agent_created: true
 - 機構：【待補：原文出處】
 - 日期：2026.10
 
+## 流量設定（兩個模式都要）
+- Hook：提問式
+- 元素：成本 · 特定群體
+- 人群：供樓族
+- CTA：留言「審視」拎自查清單（模式 B 留空）
+
 ---
 ## 卡 01 · 版型 cover
-- [top-r] POLICY AUDIT · 2026.10
-- [book] 《保單說明》
-- [hand] 你真正需要嘅
-- [title] 其實只有三行
-- [lbl] 3　危疾 · 醫療 · 退休
+- [top-r] POLICY AUDIT · 01 / 08
+- [kick] 保單重複審視 2026.10
+- [first] 你份保單有
+- [second] 11 條重複
+- [cover-promise] 同一個風險，保咗兩次
+- [hero-sub] 三份保單，47 條條款。｜邊 11 條重複？
+- [bottom-note] Swipe left to audit →
 - [meta] 3 POLICIES · 47 CLAUSES · 11 DUPLICATED
 
 ## 卡 02 · 版型 number
-- [kicker] OVERLAP RATIO
-- [bignum] 34%
-- [numcap] 你嘅保額，有三成四係重複嘅
-- [lg] 66% 有效保障 ｜ 34% 重複
+- [top-r] 重複率 · 02 / 08
+- [headline] 你嘅保額｜有幾多重複？
+- [lead] 三份保單加埋一齊睇
+- [date] 34%
+- [date-local] 保額重複
+- [limit-note] 刪走重複，嗰份保費唔使再交。
+- [meta] SOURCE · 保單原文 2026.03
 ````
 
 規則：
@@ -123,6 +164,8 @@ agent_created: true
 - 每張卡第一行寫 **`- 版型：xxx`**，他能直接換版型。
 - **寫稿時就對照字數預算**（`references/brand.md` 第七節），超出的行他改稿時看不到問題。
 - 模式 B 的事實每條 ≤ 30 字，標題 ≤ 20 字。
+- **封面三行有硬預算**：`.first` ≤ 9 字、`.second` ≤ 6 字、`.cover-promise` ≤ 14 字。Hook 寫長咗就唔會停手。
+- **流量設定要同文字稿對得上**：`DZ_TRAFFIC` 的 hook／elements／cta 係由呢三行照抄過去。
 
 ---
 
@@ -145,6 +188,11 @@ agent_created: true
 - **不得出現客戶姓名、身份證號、保單號、完整地址**（兩個模式都不行）。
 
 題材禁區見 `references/content-framework.md` 第五節。
+
+### 流量 × 合規（兩個模式都適用）
+- 流量心法有四招已經改寫成合規版（揭秘→機制拆解、千萬不要→事前檢查、極限詞→有名有姓背書、貶低同業→只吐槽機制），對照表見 [`references/traffic.md`](references/traffic.md) 第二節。
+- 封面 hook 唔可以用恐嚇、揭秘、極限詞。禁詞表唔會因為要流量而放寬。
+- 留言關鍵字送嘅必須係公開資料或自查表，唔可以承諾個人建議。
 
 ---
 
@@ -172,9 +220,9 @@ agent_created: true
 `assets/fonts/`。改這幾支腳本時不要退回 `file://`。
 
 ### 2. 對比度
-霧是中間調。白字壓上去很容易只得 3.x:1，在手機上糊。
-`check-contrast.py` 量的是排除文字後的底色分佈：
-**中位 < 4.5:1 就 fail**。修法是把霧壓深（改 `--mist-1..5`）或加重 `.scrim`，
+綠底本身好深，白字實測 14.8–16.5:1；問題出在 film 太淺、相片透出嚟。
+`check-contrast.py` 量的是排除文字（近白＋近淺赭）後的底色分佈：
+**中位 < 4.5:1 就 fail**。修法是加重 `.film` 的 alpha，
 **不是**加粗、不是描邊、不是加陰影。
 
 ### 3. `flex:1` 會毀掉溢出檢測
@@ -188,12 +236,12 @@ agent_created: true
 ### 5. 中文寬字距
 `.12em` 以上的字距在中文細字上等於毀掉可讀性。寬字距只留給拉丁字母的 mono label。
 
-### 6. 硃紅濫用
-`#C2553B` 只標「重複／冗餘／問題」。一張卡最多兩處。
-用成裝飾色，品牌就從「診斷」變成「配色」。
+### 6. 強調色濫用
+淺赭 `#F2C4A6` 係綠底上唯一強調色，只標「重複／冗餘／問題」同主標第二行。一張卡最多兩處。
+**硃紅 `#C2553B` 已退役**——綠底上用紅會變成「報警」，同禪意相反。
 
 ### 7. 關鍵字上色範圍
-`applyKeywords()` 會跳過 `.top / .meta / .src / .hd / .no / .cd / .cta` 等。
+`applyKeywords()` 會跳過 `.top / .meta / .src / .disc / .ruler / .headline / .cover-promise` 等。
 新增版型時如果有「不該被上色」的區塊，記得加進 `skip` 那行。
 
 ### 8. 匯出按鈕出系統字
@@ -206,20 +254,45 @@ agent_created: true
 
 ### 10. 文案語氣
 粵語口語（「你嘅」「唔係」「係」）。不要寫成書面報告。
-手寫體只放一句話；整段用手寫會顯得隨便，也傷可讀性。
+手寫體只放一句話（`.hand-note`）；整段用手寫會顯得隨便，也傷可讀性。
 
-### 11. 封面漏 `cover` class（檢查工具捉唔到）
-`.cover .hand`／`.cover .title` 靠 **card 元素上嘅 `cover` class** 生效。
-漏咗會令 138px／88px 大字縮成細字，而 `check-fit` 唔會報錯。
-**每次出圖都要做縮圖總覽目視一次**，唔好只靠工具。
+### 11. 封面漏 `cover` class（`check-fit` 捉唔到）
+`.card.cover .headline .first/.second` 靠 **card 元素上嘅 `cover` class** 生效。
+漏咗會令 94px／135px 大字縮成 83px，而 `check-fit` 唔會報錯。
+`check-hook.py` 會量實際 computed font-size 而捉到佢，但**每次出圖仍然要做縮圖總覽目視一次**。
 
 ### 12. 關鍵字被 inline 拆行
 自動上色嘅 `<em class="hl kw">` 會斷成「受／益人」孤字。
 加 `em.hl.kw{white-space:nowrap}` 一勞永逸。
 
 ### 13. 多版型輪播嘅置中
-`.blk{flex:0 0 auto; margin:auto}` ＋ `.ruler{margin-top:0}`，
+`.blk{flex:0 0 auto; margin:auto}` ＋ `.final-foot{margin-top:auto}`，
 先可以又置中、又畀 `check-fit` 量到真實溢出。
+
+### 14. `.card-wrap{zoom:1}` 唔可以改
+參考設計用 `zoom:.5` 做預覽縮放。抄過嚟會令 `export-png.py` 出 540×675 而唔係 1080×1350。
+出圖後確認尺寸，唔啱就係呢一行。
+
+### 15. 底圖要用 2:3，唔好 4:5
+卡片係 4:5，用 4:5 底圖配 `cover` 會完全填滿，`background-position` 冇位移空間。
+生成 1024×1536（2:3），再用 `background-position:50% 0%` 控制取景。
+
+### 16. 底圖路徑要用絕對路徑
+`export-png.py` 把臨時頁寫入 `<deck_dir>/.dz_tmp/`，再以 `<deck_dir>` 做 root 起 server。
+寫 `green-cover.png` 會解析錯，要寫 `/green-cover.png`。
+
+### 17. 封面寫成結論（流量最大殺手）
+「保單唔係買得多，係重複越少越好」係立場唔係鉤子——冇人被問、冇人被點名、冇損失。
+封面三行要中 Hook 三選一：**數字／人群或「你」／問號或反轉詞**。
+`check-hook.py` 會擋，但寫稿時就應該揀好，唔好等腳本話你知。
+
+### 18. 爆款元素揀太多
+13 個元素揀 5–6 個，等於冇揀。每篇 2–3 個，寫喺 `DZ_TRAFFIC.elements`。
+「成本」幾乎必揀——冇成本就冇「關我事」。
+
+### 19. 收尾冇動作
+IG 收尾冇留言關鍵字，睇完就滑走。送嘅必須係公開資料或自查表，唔可以承諾個人建議。
+模式 B 唔用留言關鍵字，改用一句生活場景問題。
 
 > 更多實戰伏位（附量到嘅數字同修復前後對照）見 **`references/playbook.md`**。
 
@@ -227,7 +300,7 @@ agent_created: true
 
 ## 檔案
 
-- `assets/template.html` — 主模板：8 款版型 + 霧的六層 + 刻度尺 + 設定區 + 編輯模式 + 列印 CSS。
+- `assets/template.html` — **主模板，每次出圖都複製呢份**：8 款版型（card photo cover / info ×5 / photo end-shot / info pack）+ 綠底四層（scene／film／grain／gridlayer）+ 進度刻度尺 + 設定區 + 編輯模式 + 列印 CSS。
 - `assets/fonts/` — Iansui、霞鶩文楷（本地檔，出圖靠它們）。
 - `assets/characters/` — 固定角色參考圖嘅預設位置，使用規則見 `references/brand.md` 第六節。
 - `scripts/_serve.py` — 臨時 http server ＋ `/fonts/` alias。**所有要開瀏覽器的腳本都經它。**
@@ -238,8 +311,10 @@ agent_created: true
 - `assets/text-editor.js` — 純文字改字、版面檢查同 PNG 匯出。
 - `scripts/check-compliance.py` — 禁詞、非保證標示、投資／醫療警示、免責。
 - `scripts/check-source.py` — 來源與日期（模式 B 專屬）。
+- `scripts/check-hook.py` — Hook 強度、爆款元素、CTA、封面字級（會捉漏 `cover` class）。
 - `scripts/export-png.py` — headless Chrome 出 1080×1350 PNG。
 - `scripts/export-pdf.py` — 多頁 PDF；`--a4` 轉打印版。
+- `references/traffic.md` — **流量層：8 式 Hook、13 個爆款元素、IG 七段完播結構、CTA、縮圖測試。寫稿前先讀。**
 - `references/brand.md` — **品牌與視覺規則。改設計前先讀。**
 - `references/playbook.md` — **實操手冊：真實出圖中過嘅伏、修復數字、模板維護與合規原則。**
 - `references/layouts.md` — 8 款版型與選版規則。

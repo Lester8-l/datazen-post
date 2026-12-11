@@ -8,15 +8,16 @@
 ## 一、出圖流程（每次照跑）
 
 ```
-文字稿＋A／B／C 畫面方案（等用戶拍板）
+文字稿＋流量設定（Hook／元素／人群／CTA）＋A／B／C 畫面方案（等用戶拍板）
 → 需要新場景或角色動作時，按 images.md 定分鏡同生成底圖
-→ 生成 deck.html
+→ 生成 deck.html（流量設定填入 DZ_TRAFFIC）
 → check-fit（溢出）＋ check-orphans（孤字）
 → check-source（模式 B）＋ check-compliance
+→ check-hook（Hook 強度、元素、CTA、封面字級）
 → build-embed-fonts.py → 試改原稿冇用過嘅字同匯出
 → export-png.py → export-pdf.py（4:5 ＋ --a4）
 → check-contrast.py out/
-→ 目視：縮圖總覽 ＋ 放大最密嗰張
+→ 目視：縮圖總覽 ＋ 放大最密嗰張 ＋ 封面 335px 縮圖測試
 ```
 
 **最後嘅目視唔可以慳。** 工具捉到溢出、孤字、違規、低對比，捉唔到「某個 class 漏咗令大字縮細」呢類事（見第三節案例）。
@@ -31,8 +32,7 @@
 | 標題「遺囑」底下寫「有寫受益人…」 | 目視 | 壓縮文案**唔可以壓走主詞**——補返「**保單**有寫受益人」，否則客戶會讀成「遺囑寫受益人」 |
 | 「一失智就失效」 | 內容覆核 | 改「失能」——涵蓋中風昏迷，唔只認知障礙症，亦同標題一致 |
 | 句尾斷出孤字「庭。」 | `check-orphans` | 改並列句「等半年、上法庭」，保留「可能要」嘅不確定語氣 |
-| 霧心對比 2.99:1 觸警告 | `check-contrast` | `.glow` 透明度 .17→.13，回到 3.02:1；**唔使改字級** |
-| `check-fit` 永遠量到 0 | 版面明顯爆但工具話 OK | `.pack-body` 要 `flex:0 0 auto`，唔好 `flex:1`；多餘空間交畀 `.ruler` 嘅 `margin-top:auto` |
+| `check-fit` 永遠量到 0 | 版面明顯爆但工具話 OK | 內容區塊要 `flex:0 0 auto`，唔好 `flex:1`；多餘空間交畀 `.final-foot` 嘅 `margin-top:auto` |
 
 **單張嘅本質係「提醒」，唔係「講解」。** 客戶話「睇唔明」時，正確反應係拆輪播，唔係喺同一張塞更多字。
 
@@ -41,17 +41,16 @@
 ## 三、多張輪播（實戰：7 張詳細版）
 
 1. **封面漏 `cover` class 係最陰險嘅伏。**
-   `.cover .hand`／`.cover .title` 靠 **card 元素上嘅 `cover` class** 生效，唔似其他版型靠 `.blk`。
-   漏咗 → 138px／88px 大字縮成細字（`cover-body` 高度 205 vs 正確 582），
-   而 `check-fit` **唔會報錯**。所以一定要做縮圖總覽目視一次。
+   `.card.cover .headline .first/.second` 靠 **card 元素上嘅 `cover` class** 生效，唔似其他版型靠 `.blk`。
+   漏咗 → 94px／135px 大字縮成 83px，而 `check-fit` **唔會報錯**。
+   `check-hook.py` 會量實際 computed font-size 捉到佢，但仍然要做縮圖總覽目視一次。
 
 2. **多版型輪播嘅垂直置中**：
-   `.blk{flex:0 0 auto; margin-top:auto; margin-bottom:auto}` ＋ `.ruler{margin-top:0}`。
+   `.blk{flex:0 0 auto; margin:auto}` ＋ `.final-foot{margin-top:auto}`。
    咁樣內容置中，而 `check-fit` 仍量到真實溢出。
 
-3. **表格欄寬**：`c4` 第 4 欄原本 `.4fr` 只放紅點。要放中文（例如「邊個話事」）
-   就改 `1.5fr 1fr 1fr .9fr` ＋ `column-gap:14px`，否則長詞會同下一欄連成一串
-   （「預設醫療指示三種末期」）。太長嘅格內文字要縮（「銀行同物業」→「銀行物業」）。
+3. **表格欄寬**：三欄固定 `1.05fr 1fr .8fr`。太長嘅格內文字要縮
+   （「銀行同物業」→「銀行物業」），否則長詞會同下一欄連成一串。
 
 4. **自動上色嘅關鍵字會被 inline 拆行**，變成「受／益人」孤字。
    加 `em.hl.kw{white-space:nowrap}` 一勞永逸。
@@ -63,25 +62,62 @@
 
 ---
 
-## 四、模板維護（改完實戰卡記得回流）
+## 四、綠底模板專屬伏位（改模板前必讀）
+
+1. **`.card-wrap{zoom:1}` 唔可以改。**
+   參考設計用 `zoom:.5` 做預覽縮放，抄過嚟會令 `export-png.py` 出 540×675 而唔係 1080×1350。
+   模板已經寫死 `zoom:1`，改動前先確認匯出尺寸。
+
+2. **相片同卡片同比例時，`background-position` 完全冇用。**
+   4:5 圖（1024×1280）配 4:5 卡（1080×1350），`cover` 之下冇多餘空間可以位移，
+   所以「把主體移到右邊」係唔會發生的。
+   **解法：生成 2:3（1024×1536）**，再用 `background-position:50% 0%` 上下移動取景。
+
+3. **底圖路徑要用 server root 絕對路徑（`/green-cover.png`）。**
+   `export-png.py` 會把臨時頁寫入 `<deck_dir>/.dz_tmp/NN.html` 再以 `<deck_dir>` 做 root 起 server，
+   相對路徑會解析錯。用絕對路徑就一定啱。
+
+4. **film 太重會變黑，太輕會透相。**
+   疊兩層 alpha 唔係相加：合併 alpha = `1 − (1−a)(1−b)`，成品色 = `α·film + (1−α)·底色`。
+   目標係 `#1B2A1D` 附近（實測 `#19281A`／`#19291B` 合格）。
+   做法係**用目標綠色本身做 film 色**，唔好用黑色去壓。
+
+5. **資訊卡要 `.card.info .scene{opacity:.84}`。**
+   相片做主角會令右欄文字撞到人物／貓臉。scene 退做底紋、film 加重，綠色先變主角。
+
+6. **`.stepscale` 格數要等於總卡數。**
+   CSS 用 `grid-auto-flow:column; grid-auto-columns:1fr`，所以寫幾多個 `<i>` 就分幾多格；
+   但格數同卡數唔啱就會誤導讀者以為仲有好多頁。改卡數時要同步改。
+
+7. **`build-embed-fonts.py` 唔會覆蓋 deck 自己宣告嘅字型 token。**
+   內嵌嘅 `@font-face` 排喺 `</head>` 之前，cascade 上已經贏過 Google Fonts，
+   所以唔需要（亦唔應該）重寫 `:root` 的 `--mono`／`--en`——
+   硬改會令 JetBrains Mono 同 Cormorant Garamond 消失。**改模板時唔好加回覆蓋邏輯。**
+
+8. **淺赭大字會令 `check-contrast.py` 誤報「霧心偏亮」。**
+   `#F2C4A6` 亮度約 0.61，唔夠 0.62 門檻，會被當成底色。
+   腳本已經加咗近淺赭像素排除；改強調色時要同步改嗰個 RGB 窗口。
+
+---
+
+## 五、模板維護（改完實戰卡記得回流）
 
 實戰入面調好嘅值，如果唔回流 `assets/template.html`，下次出新卡會重複犯同一個錯。
 已回流嘅包括：
 
-- `.num-body .numcap` 間距 52 → **84px**（大數字唔再貼住說明句）
-- `.end-body .cta` padding 20/40 → **26/52**（細框唔再似按鈕）
-- `.cover .book` 字距 .12 → **.06em**（中文硬規則）
-- `.top .r`、`.end-body .slots` 由等寬體改 **楷體**（呢兩個位實戰成日放中文；
-  等寬體冇中文字形，fallback 會令中英字體唔同、顯得散）
-- 對照卡新增 **`.cmp-foot` 結論行**：對照版型主體覆蓋率只有約 39%，
-  冇落點會令兩欄浮喺霧入面
-- **宣言卡刻度尺退場**：`.card[data-type="statement"] .ruler{display:none}`，宣言要更靜
+- 封面大字由 `.hand`／`.title` 改成 **`.headline .first`（94px）／`.second`（135px）**，
+  承諾句改用 `.cover-promise`（49px）——三行各有分工，唔再係「手寫＋主標」兩行
+- 強調色由硃紅 `#C2553B` 退役，改用**淺赭 `#F2C4A6`**（綠底上唯一強調色）
+- `.top .r` 用**楷體**（實戰成日放中文；等寬體冇中文字形，fallback 會令中英字體唔同、顯得散）
+- 對照卡新增 **`.limit-note` 結論行**：兩欄下面一句，冇落點會令兩欄浮喺綠底入面
+- 表格問題格改用 `.state.hit`（淺赭），唔再用紅點
+- `.card-wrap{zoom:1}`（見第四節第 1 點）
 
-改模板前建議備份一份，改完用 8 款示範卡跑一次 fit／orphans／contrast。
+改模板前建議備份一份，改完用 8 款示範卡跑一次 fit／orphans／compliance／hook／contrast。
 
 ---
 
-## 五、內容與合規（實戰原則）
+## 六、內容與合規（實戰原則）
 
 - **浮動或時效敏感嘅數字唔上圖**：監護人每月上限、服務收費、累積捐贈額、法定分配額呢啲會變。
 - **真實個案唔上圖**（授權風險），改寫成通用機制描述。
@@ -92,23 +128,27 @@
   唔好問「有冇興趣了解多啲」——後者係推銷句式。
 - **輪播配文要先報代價**（「7 張圖，大概 3 分鐘」），再主動畀捷徑
   （「趕時間淨係睇第 3 張對照表都得」），否則 7 張會令人卻步。
+- 文案避開合規觸發詞：寫「醫療開支」唔寫「住院開支」、寫「一筆過賠償」唔寫「確診一筆過」，
+  可以少咗一輪「同卡要加醫療免責」嘅改稿。
 
 ---
 
-## 六、環境伏位
+## 七、環境伏位
 
 - **Git Bash 雙引號入面跑 `python -c` 嘅 regex 會靜默失效**（輸出空、冇報錯）。
   要分析就寫成 `.py` 檔再跑，或者直接用搜尋工具。
+- **Python 腳本要加 `PYTHONUTF8=1`**：Windows console 預設 cp950，輸出中文會亂碼或報錯。
 - `file://` 開 HTML 會靜默載唔到本地字型（CORS），所有要開瀏覽器嘅腳本都行 `_serve.py`。
 - 成品打包完整字型俾預覽同改字共用。原稿用精簡字型匯出，新增字符會載入對應嘅完整字型。換字型或改模板後先重新打包。
 
 ---
 
-## 七、字型來源與授權
+## 八、字型來源與授權
 
 `assets/fonts/` 兩款都係開源中文字型，以 SIL Open Font License 發佈，可隨專案分發：
 
 - **Iansui（芫荽）**：手寫感楷體，用喺每張卡一句嘅手寫主張。
 - **LXGW WenKai TC（霞鶩文楷）**：正文楷體，帶溫度。
 
-按題材選用本地 Noto Serif TC、JetBrains Mono 或其他已授權字型。要俾用戶離線改字嘅成品，將卡片用到嘅完整字型內嵌，預覽同匯出都用同一份字型資料。
+標題用 Noto Serif TC、metadata 用 JetBrains Mono、大數字用 Cormorant Garamond。
+要俾用戶離線改字嘅成品，將卡片用到嘅完整字型內嵌，預覽同匯出都用同一份字型資料。

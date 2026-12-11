@@ -42,7 +42,12 @@ def analyse(path):
     lum = 0.2126 * srgb_to_lin(a[:, :, 0]) \
         + 0.7152 * srgb_to_lin(a[:, :, 1]) \
         + 0.0722 * srgb_to_lin(a[:, :, 2])
-    bg = lum[lum < 0.62]
+    # 文字像素唔算底色：近白（正文）同近淺赭 #F2C4A6（強調色大字）都要剔走。
+    # 淺赭亮度約 0.61，唔夠 0.62 門檻，唔剔就會被當成「霧心偏亮」誤報。
+    near_accent = (np.abs(a[:, :, 0] - 242) < 40) \
+        & (np.abs(a[:, :, 1] - 196) < 40) \
+        & (np.abs(a[:, :, 2] - 166) < 40)
+    bg = lum[(lum < 0.62) & ~near_accent]
     if bg.size < 1000:
         return None
     p50, p98 = np.percentile(bg, [50, 98])

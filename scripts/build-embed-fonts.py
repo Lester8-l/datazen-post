@@ -190,15 +190,30 @@ def embed(document, faces, extra="", overrides=""):
     return document
 
 
-def default_overrides(faces):
+def default_overrides(faces, document=""):
+    """只補上 deck 自己冇宣告嘅字型 token。
+
+    deck 已經寫好 :root 就唔好覆蓋——內嵌嘅 @font-face 排喺 </head> 之前，
+    cascade 上已經贏過 Google Fonts，硬改 stack 只會打爛原有設計
+    （實測會令 --mono 失去 JetBrains Mono、--en 失去 Cormorant Garamond）。
+    """
     families = {face.family for face in faces}
     serif = '"Noto Serif TC","LXGW Local",serif' if "Noto Serif TC" in families else '"LXGW Local",serif'
     mono = ('"JetBrains Mono",' if "JetBrains Mono" in families else "ui-monospace,") + '"LXGW Local",monospace'
     digits = ('"Cormorant Garamond",' if "Cormorant Garamond" in families else "") + serif
-    return (
-        ":root{" + f'--serif:{serif};--soft:"LXGW Local",{serif};'
-        f'--hand:"Iansui Local","LXGW Local",{serif};--sans:{serif};--mono:{mono};--en:{digits}' + "}"
-    )
+    defaults = {
+        "--serif": serif,
+        "--soft": f'"LXGW Local",{serif}',
+        "--hand": f'"Iansui Local","LXGW Local",{serif}',
+        "--sans": serif,
+        "--mono": mono,
+        "--en": digits,
+    }
+    missing = [f"{token}:{value}" for token, value in defaults.items()
+               if not re.search(re.escape(token) + r"\s*:", document)]
+    if not missing:
+        return ""
+    return ":root{" + ";".join(missing) + "}"
 
 
 def main():
@@ -218,7 +233,7 @@ def main():
     if not faces:
         parser.error("至少提供一套完整字型。")
     html = args.deck.read_text(encoding="utf-8")
-    output = embed(html, faces, args.extra, "" if args.only_faces else default_overrides(faces))
+    output = embed(html, faces, args.extra, "" if args.only_faces else default_overrides(faces, html))
     if not args.dry_run:
         args.deck.write_text(output, encoding="utf-8")
 

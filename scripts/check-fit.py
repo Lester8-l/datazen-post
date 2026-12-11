@@ -63,7 +63,8 @@ PROBE = r"""
       var gap=null;
       var bottom=0;
       [].forEach.call(f.children,function(k){
-        if(k===src) return;
+        // .src 可能被包在 .final-foot 裡，該容器要一併排除，否則量到的留白是負數
+        if(k===src || (src && k.contains(src))) return;
         var r=k.getBoundingClientRect();
         if(r.height>0) bottom=Math.max(bottom,r.bottom);
       });
